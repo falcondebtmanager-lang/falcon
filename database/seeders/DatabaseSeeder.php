@@ -14,9 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Demo accounts are only created in the local environment. In every
-        // other environment create the first admin with `php artisan falcon:create-admin`.
-        if (! app()->environment('local') && ! filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOLEAN)) {
+        // Demo accounts are only created in the local environment or when SEED_DEMO_DATA is true.
+        if (! app()->environment('local') && ! config('app.seed_demo_data', false)) {
             return;
         }
 

@@ -4,24 +4,48 @@ namespace Database\Seeders;
 
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
+use App\Enums\DocumentCategory;
 use App\Models\BorrowerCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
+use App\Models\Document;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Models\PaymentPlanInstallment;
+use App\Models\User;
+use App\Services\DocumentService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DemoBorrowerSeeder extends Seeder
 {
+    /** Curated online portrait paths from randomuser.me for realistic demo borrower selfies. */
+    private const PORTRAIT_SLOTS = [
+        'women/44.jpg',
+        'women/68.jpg',
+        'men/32.jpg',
+        'men/45.jpg',
+        'women/65.jpg',
+        'men/52.jpg',
+        'women/79.jpg',
+        'men/61.jpg',
+        'women/33.jpg',
+        'men/75.jpg',
+        'women/21.jpg',
+        'men/18.jpg',
+    ];
+
     /**
-     * Seed a realistic borrower portfolio for local demos. Safe to run more
-     * than once: clients that already have borrowers are skipped.
+     * Seed a realistic borrower portfolio and borrower KYC documents for demos.
+     * Safe to run more than once: existing borrowers keep their data and only
+     * missing core documents are added idempotently.
      */
     public function run(): void
     {
-        if (! app()->environment('local') && ! filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOLEAN)) {
+        if (! app()->environment('local') && ! config('app.seed_demo_data', false)) {
             return;
         }
 
@@ -30,11 +54,11 @@ class DemoBorrowerSeeder extends Seeder
             ->pluck('id', 'slug');
 
         foreach (Client::query()->orderBy('name')->get() as $client) {
-            if ($client->debtCases()->withTrashed()->exists()) {
-                continue;
+            if (! $client->debtCases()->withTrashed()->exists()) {
+                $this->seedClient($client, $categories->all());
             }
 
-            $this->seedClient($client, $categories->all());
+            $this->seedMissingDocumentsForClient($client);
         }
     }
 
@@ -134,5 +158,282 @@ class DemoBorrowerSeeder extends Seeder
                 }
             }
         }
+    }
+
+    private function seedMissingDocumentsForClient(Client $client): void
+    {
+        $disk = app(DocumentService::class)->activeDisk();
+
+        if ($disk === 'r2' && empty(config('filesystems.disks.r2.bucket'))) {
+            $this->command?->warn('Skipping borrower demo documents: R2_BUCKET is not configured.');
+
+            return;
+        }
+
+        $uploaderId = $client->users()
+            ->whereIn('role', ['client_owner', 'client_uploader'])
+            ->value('id')
+            ?? User::query()->where('role', 'falcon_admin')->value('id');
+
+        $cases = $client->debtCases()
+            ->withoutGlobalScopes()
+            ->whereNull('deleted_at')
+            ->orderBy('created_at')
+            ->get();
+
+        foreach ($cases as $index => $case) {
+            $existing = $case->documents()
+                ->withoutGlobalScopes()
+                ->pluck('category')
+                ->all();
+
+            $slug = Str::slug($case->reference ?: $case->debtor_name);
+            $portrait = null;
+
+            if (! in_array(DocumentCategory::Selfie->value, $existing, true)) {
+                $portrait = $this->fetchOrGenerateSelfie($case->debtor_name, $index);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::Selfie,
+                    title: 'Borrower Selfie',
+                    filename: $slug.'-selfie.'.$portrait['ext'],
+                    mime: $portrait['mime'],
+                    contents: $portrait['bytes'],
+                    notes: 'Borrower KYC verification selfie.',
+                );
+            }
+
+            if (! in_array(DocumentCategory::NationalId->value, $existing, true)) {
+                $portrait ??= $this->fetchOrGenerateSelfie($case->debtor_name, $index);
+                $photoDataUri = 'data:'.$portrait['mime'].';base64,'.base64_encode($portrait['bytes']);
+
+                $pdfBytes = $this->renderDocumentPdf($client, $case, 'national_id', 'National ID - '.$case->debtor_name, $photoDataUri);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::NationalId,
+                    title: 'National ID / NRC',
+                    filename: $slug.'-national-id.pdf',
+                    mime: 'application/pdf',
+                    contents: $pdfBytes,
+                    notes: 'Verified National Registration Card copy.',
+                );
+            }
+
+            if (! in_array(DocumentCategory::Payslip->value, $existing, true)) {
+                $pdfBytes = $this->renderDocumentPdf($client, $case, 'payslip', 'Payslip - '.$case->debtor_name);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::Payslip,
+                    title: 'Latest Payslip',
+                    filename: $slug.'-payslip.pdf',
+                    mime: 'application/pdf',
+                    contents: $pdfBytes,
+                    notes: 'Most recent monthly payroll statement.',
+                );
+            }
+
+            if (! in_array(DocumentCategory::ProofOfAddress->value, $existing, true)) {
+                $pdfBytes = $this->renderDocumentPdf($client, $case, 'proof_of_address', 'Proof of Address - '.$case->debtor_name);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::ProofOfAddress,
+                    title: 'Proof of Address',
+                    filename: $slug.'-proof-of-address.pdf',
+                    mime: 'application/pdf',
+                    contents: $pdfBytes,
+                    notes: 'Municipal utility & residence verification bill.',
+                );
+            }
+
+            if (! in_array(DocumentCategory::Agreement->value, $existing, true)) {
+                $pdfBytes = $this->renderDocumentPdf($client, $case, 'agreement', 'Loan Agreement - '.$case->debtor_name);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::Agreement,
+                    title: 'Signed Loan Agreement',
+                    filename: $slug.'-loan-agreement.pdf',
+                    mime: 'application/pdf',
+                    contents: $pdfBytes,
+                    notes: 'Executed facility agreement.',
+                );
+            }
+
+            if (! in_array(DocumentCategory::BankStatement->value, $existing, true)) {
+                $csv = $this->buildBankStatementCsv($case);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::BankStatement,
+                    title: 'Recent Bank Statement',
+                    filename: $slug.'-bank-statement.csv',
+                    mime: 'text/csv',
+                    contents: $csv,
+                    notes: '3-month account transaction extract.',
+                );
+            }
+
+            if ($index % 2 === 0 && ! in_array(DocumentCategory::EmploymentLetter->value, $existing, true)) {
+                $pdfBytes = $this->renderDocumentPdf($client, $case, 'employment_letter', 'Employment Letter - '.$case->debtor_name);
+
+                $this->storeSeededDocument(
+                    case: $case,
+                    uploaderId: $uploaderId,
+                    disk: $disk,
+                    category: DocumentCategory::EmploymentLetter,
+                    title: 'Employment Confirmation Letter',
+                    filename: $slug.'-employment-letter.pdf',
+                    mime: 'application/pdf',
+                    contents: $pdfBytes,
+                    notes: 'Employer HR confirmation.',
+                );
+            }
+        }
+    }
+
+    /** @return array{bytes: string, mime: string, ext: string} */
+    private function fetchOrGenerateSelfie(string $name, int $index): array
+    {
+        $slot = self::PORTRAIT_SLOTS[$index % count(self::PORTRAIT_SLOTS)];
+        $url = 'https://randomuser.me/api/portraits/'.$slot;
+
+        try {
+            $response = Http::timeout(8)->get($url);
+            $contentType = strtolower((string) $response->header('Content-Type'));
+
+            if ($response->successful() && str_starts_with($contentType, 'image/') && strlen($response->body()) > 500) {
+                $isPng = str_contains($contentType, 'png');
+
+                return [
+                    'bytes' => $response->body(),
+                    'mime' => $isPng ? 'image/png' : 'image/jpeg',
+                    'ext' => $isPng ? 'png' : 'jpg',
+                ];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return [
+            'bytes' => $this->generatePortraitPng($name, $index),
+            'mime' => 'image/png',
+            'ext' => 'png',
+        ];
+    }
+
+    private function generatePortraitPng(string $name, int $index): string
+    {
+        $size = 320;
+        $img = imagecreatetruecolor($size, $size);
+
+        $palettes = [
+            [[47, 68, 150], [255, 194, 14]],
+            [[22, 101, 52], [209, 250, 229]],
+            [[124, 45, 18], [254, 215, 170]],
+            [[30, 58, 138], [219, 234, 254]],
+        ];
+        [$bgRgb, $fgRgb] = $palettes[$index % count($palettes)];
+
+        $bg = imagecolorallocate($img, $bgRgb[0], $bgRgb[1], $bgRgb[2]);
+        $accent = imagecolorallocate($img, $fgRgb[0], $fgRgb[1], $fgRgb[2]);
+        $skin = imagecolorallocate($img, 224, 184, 153);
+
+        imagefill($img, 0, 0, $bg);
+        imagefilledellipse($img, 160, 120, 110, 120, $skin);
+        imagefilledellipse($img, 160, 285, 200, 160, $accent);
+
+        ob_start();
+        imagepng($img);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return $bytes;
+    }
+
+    private function renderDocumentPdf(
+        Client $client,
+        DebtCase $case,
+        string $type,
+        string $title,
+        ?string $photoDataUri = null,
+    ): string {
+        return Pdf::loadView('seeders.borrower-document-pdf', [
+            'client' => $client,
+            'case' => $case,
+            'type' => $type,
+            'title' => $title,
+            'photoDataUri' => $photoDataUri,
+        ])->setPaper('a4')->output();
+    }
+
+    private function buildBankStatementCsv(DebtCase $case): string
+    {
+        $lines = [
+            'Date,Description,Reference,Debit,Credit,Balance',
+            sprintf('%s,Salary Deposit,SAL-%s,,8500.00,10250.00', now()->subDays(28)->toDateString(), $case->reference),
+            sprintf('%s,Utility Payment,UTL-401,485.00,,9765.00', now()->subDays(20)->toDateString()),
+            sprintf('%s,Loan Repayment Installment,LON-%s,1200.00,,8565.00', now()->subDays(10)->toDateString(), $case->reference),
+            sprintf('%s,Closing Balance,,,,8565.00', now()->subDay()->toDateString()),
+        ];
+
+        return implode("\n", $lines)."\n";
+    }
+
+    private function storeSeededDocument(
+        DebtCase $case,
+        ?string $uploaderId,
+        string $disk,
+        DocumentCategory $category,
+        string $title,
+        string $filename,
+        string $mime,
+        string $contents,
+        ?string $notes = null,
+    ): void {
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        $path = 'documents/'.$case->client_id.'/'.$case->id.'/'.Str::uuid()->toString().($ext !== '' ? '.'.$ext : '');
+
+        $stored = Storage::disk($disk)->put($path, $contents);
+        if (! $stored) {
+            throw new \RuntimeException('Failed to write demo document ['.$path.'] to disk ['.$disk.'].');
+        }
+
+        Document::create([
+            'client_id' => $case->client_id,
+            'case_id' => $case->id,
+            'uploaded_by' => $uploaderId,
+            'title' => $title,
+            'original_filename' => $filename,
+            'stored_path' => $path,
+            'disk' => $disk,
+            'mime_type' => $mime,
+            'size_bytes' => strlen($contents),
+            'category' => $category->value,
+            'visibility' => 'client',
+            'notes' => $notes,
+        ]);
+
+        $case->events()->create([
+            'type' => 'document',
+            'description' => sprintf('Document uploaded (%s): %s', $category->shortLabel(), $title),
+            'is_internal' => false,
+            'created_by' => $uploaderId,
+        ]);
     }
 }

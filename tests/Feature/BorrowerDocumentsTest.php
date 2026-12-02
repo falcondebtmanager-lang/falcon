@@ -8,9 +8,11 @@ use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Document;
 use App\Models\User;
+use Database\Seeders\DemoBorrowerSeeder;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -294,5 +296,58 @@ class BorrowerDocumentsTest extends TestCase
         $this->get('/documents/'.$clientDoc->id.'/view')->assertNotFound();
         $this->get('/documents/'.$clientDoc->id.'/open')->assertNotFound();
         $this->get('/documents/'.$clientDoc->id)->assertNotFound();
+    }
+
+    public function test_demo_borrower_seeder_populates_existing_borrowers_with_online_selfies_and_all_required_documents_idempotently(): void
+    {
+        config([
+            'app.seed_demo_data' => true,
+            'filesystems.default' => 'r2',
+            'filesystems.disks.r2.bucket' => 'falcon-demo-bucket',
+        ]);
+        Storage::fake('r2');
+
+        // Build valid JPEG bytes > 500 bytes to simulate an online portrait download.
+        $img = imagecreatetruecolor(120, 120);
+        imagefill($img, 0, 0, imagecolorallocate($img, 47, 68, 150));
+        ob_start();
+        imagejpeg($img, null, 90);
+        $jpegBytes = (string) ob_get_clean();
+        imagedestroy($img);
+
+        Http::fake([
+            'randomuser.me/*' => Http::response($jpegBytes, 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        $client = $this->makeClient('Existing Client');
+        $owner = $this->makeUser($client, Role::ClientOwner);
+        $existingCase = $this->makeCase($client, 'EXIST-001');
+
+        $this->seed(DemoBorrowerSeeder::class);
+
+        $docs = $existingCase->documents()->withoutGlobalScopes()->get();
+        $this->assertGreaterThanOrEqual(6, $docs->count());
+        $this->assertTrue($docs->contains('category', DocumentCategory::Selfie->value));
+        $this->assertTrue($docs->contains('category', DocumentCategory::NationalId->value));
+        $this->assertTrue($docs->contains('category', DocumentCategory::Payslip->value));
+        $this->assertTrue($docs->contains('category', DocumentCategory::ProofOfAddress->value));
+        $this->assertTrue($docs->contains('category', DocumentCategory::Agreement->value));
+        $this->assertTrue($docs->contains('category', DocumentCategory::BankStatement->value));
+
+        foreach ($docs as $doc) {
+            $this->assertSame('r2', $doc->disk);
+            Storage::disk('r2')->assertExists($doc->stored_path);
+        }
+
+        $selfie = $docs->firstWhere('category', DocumentCategory::Selfie->value);
+        $this->signIn($owner)->get('/documents/'.$selfie->id.'/view')->assertOk();
+        $this->get('/borrowers/'.$existingCase->id)
+            ->assertOk()
+            ->assertSee('5 / 5 core documents collected');
+
+        // Running the seeder a second time must not duplicate documents.
+        $countAfterFirstRun = $existingCase->documents()->withoutGlobalScopes()->count();
+        $this->seed(DemoBorrowerSeeder::class);
+        $this->assertSame($countAfterFirstRun, $existingCase->documents()->withoutGlobalScopes()->count());
     }
 }
