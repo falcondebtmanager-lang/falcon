@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
+use App\Enums\DocumentCategory;
 use App\Models\Client;
 use App\Models\CommunicationTemplate;
 use App\Models\DebtCase;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\DocumentService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -47,7 +49,7 @@ class DebtCaseController extends Controller
         ]);
     }
 
-    public function show(Request $request, DebtCase $case)
+    public function show(Request $request, DebtCase $case, DocumentService $documents)
     {
         $user = $request->user();
         $case->load([
@@ -77,6 +79,10 @@ class DebtCaseController extends Controller
                 ->where(fn ($query) => $query->whereNull('client_id')->orWhere('client_id', $case->client_id))
                 ->orderBy('name')
                 ->get(),
+            'documentCategories' => DocumentCategory::grouped(),
+            'checklistTypes' => DocumentCategory::checklistTypes(),
+            'categoryMeta' => DocumentCategory::frontendMeta(),
+            'maxUploadMb' => (int) ($documents->maxFileSizeKb() / 1024),
         ]);
     }
 

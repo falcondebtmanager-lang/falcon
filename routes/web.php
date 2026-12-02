@@ -97,6 +97,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/payments/{payment}/reverse', [CaseWorkspaceController::class, 'reversePayment'])->middleware('can:record-payments')->name('payments.reverse');
         Route::post('/installments/{installment}/pay', [CaseWorkspaceController::class, 'payInstallment'])->middleware('can:record-payments')->name('installments.pay');
         Route::get('/documents/{document}', [CaseWorkspaceController::class, 'downloadDocument'])->name('documents.download');
+        Route::get('/documents/{document}/view', [CaseWorkspaceController::class, 'viewDocument'])->name('documents.view');
+        Route::get('/documents/{document}/open', [CaseWorkspaceController::class, 'openDocument'])->name('documents.open');
         Route::delete('/documents/{document}', [CaseWorkspaceController::class, 'deleteDocument'])->middleware('can:manage-documents')->name('documents.destroy');
 
         Route::get('/tasks', [TaskController::class, 'index'])->middleware('can:manage-tasks')->name('tasks.index');

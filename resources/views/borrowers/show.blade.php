@@ -13,16 +13,29 @@
     ])->filter(fn ($value) => blank($value)))
 
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold tracking-tight">{{ $case->debtor_name }}</h1>
-                @include('partials.category-badge', ['category' => $case->borrowerCategory])
-                @include('partials.case-status', ['status' => $case->status])
-                <span class="badge {{ $risk['tone'] }}">{{ $risk['label'] }} risk</span>
+        <div class="flex items-start gap-4">
+            @if (isset($selfieDocument) && $selfieDocument)
+                <button type="button"
+                        data-doc-view-trigger
+                        data-doc-id="{{ $selfieDocument->id }}"
+                        class="h-14 w-14 flex-none overflow-hidden rounded-full border-2 border-gold bg-soft shadow-xs transition hover:opacity-90"
+                        title="View borrower selfie">
+                    <img src="{{ route('documents.view', $selfieDocument) }}"
+                         alt="{{ $case->debtor_name }} selfie"
+                         class="h-full w-full object-cover">
+                </button>
+            @endif
+            <div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-2xl font-bold tracking-tight">{{ $case->debtor_name }}</h1>
+                    @include('partials.category-badge', ['category' => $case->borrowerCategory])
+                    @include('partials.case-status', ['status' => $case->status])
+                    <span class="badge {{ $risk['tone'] }}">{{ $risk['label'] }} risk</span>
+                </div>
+                <p class="mt-1 text-sm text-slate-500">
+                    {{ $case->reference }} &middot; {{ $case->client?->name }} &middot; added {{ $case->created_at?->toFormattedDateString() }}
+                </p>
             </div>
-            <p class="mt-1 text-sm text-slate-500">
-                {{ $case->reference }} &middot; {{ $case->client?->name }} &middot; added {{ $case->created_at?->toFormattedDateString() }}
-            </p>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('borrowers.index') }}" class="btn-outline">&larr; Borrowers</a>
@@ -145,22 +158,23 @@
 
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Documents</h2>
+                    <div>
+                        <h2 class="card-title">Borrower documents</h2>
+                        <p class="text-xs text-muted">ID, selfie, payslip, proof of address, and supporting documents.</p>
+                    </div>
                     <span class="text-xs text-muted">{{ $documents->count() }} file(s)</span>
                 </div>
-                <div class="divide-y divide-line">
-                    @forelse ($documents as $document)
-                        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold">{{ $document->title }}</p>
-                                <p class="text-xs text-muted">{{ $document->original_filename }} &middot; {{ number_format($document->size_bytes / 1024, 0) }} KB &middot; {{ ucwords(str_replace('_', ' ', $document->category)) }}</p>
-                            </div>
-                            <a href="{{ route('documents.download', $document) }}" class="btn-outline btn-sm">Download</a>
-                        </div>
-                    @empty
-                        <p class="p-4 text-sm text-muted">No client-visible documents yet.</p>
-                    @endforelse
-                </div>
+
+                @include('partials.document-checklist', ['documents' => $documents])
+
+                @include('partials.document-list', [
+                    'documents' => $documents,
+                    'emptyMessage' => 'No borrower documents uploaded yet.',
+                ])
+
+                @can('upload')
+                    @include('partials.document-upload-form', ['case' => $case, 'formId' => 'borrower-doc-upload'])
+                @endcan
             </div>
 
             <div class="card">
@@ -254,4 +268,6 @@
             @endcan
         </div>
     </div>
+
+    @include('partials.document-viewer-modal', ['documents' => $documents])
 @endsection

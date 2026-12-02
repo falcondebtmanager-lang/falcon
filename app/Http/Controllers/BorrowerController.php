@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
+use App\Enums\DocumentCategory;
 use App\Models\BorrowerCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Payment;
 use App\Services\AuditLogger;
+use App\Services\DocumentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +31,14 @@ class BorrowerController extends Controller
     ];
 
     private const TERMINAL_STATUSES = ['paid', 'closed_unrecoverable', 'closed_withdrawn'];
+
+    private const QUICK_DOCUMENT_SLOTS = [
+        'doc_national_id' => DocumentCategory::NationalId,
+        'doc_selfie' => DocumentCategory::Selfie,
+        'doc_payslip' => DocumentCategory::Payslip,
+        'doc_proof_of_address' => DocumentCategory::ProofOfAddress,
+        'doc_agreement' => DocumentCategory::Agreement,
+    ];
 
     public function index(Request $request)
     {
@@ -58,7 +69,7 @@ class BorrowerController extends Controller
         ]);
     }
 
-    public function show(Request $request, DebtCase $case)
+    public function show(Request $request, DebtCase $case, DocumentService $documentsService)
     {
         $user = $request->user();
         $this->authorizeBorrower($user, $case);
@@ -84,13 +95,18 @@ class BorrowerController extends Controller
             'case' => $case,
             'events' => $events,
             'documents' => $documents,
+            'selfieDocument' => $documents->firstWhere('category', DocumentCategory::Selfie->value),
+            'documentCategories' => DocumentCategory::grouped(),
+            'checklistTypes' => DocumentCategory::checklistTypes(),
+            'categoryMeta' => DocumentCategory::frontendMeta(),
+            'maxUploadMb' => (int) ($documentsService->maxFileSizeKb() / 1024),
             'plan' => $case->paymentPlans->first(),
             'recovered' => $case->recoveredTotal(),
             'outstanding' => $case->outstandingAmount(),
         ]);
     }
 
-    public function create(Request $request)
+    public function create(Request $request, DocumentService $documentsService)
     {
         $user = $request->user();
         $clientId = $user->isFalcon() ? null : $user->client_id;
@@ -101,17 +117,20 @@ class BorrowerController extends Controller
             'currencies' => self::CURRENCIES,
             'defaultCurrency' => 'ZMW',
             'clients' => $user->isFalcon() ? Client::query()->orderBy('name')->get() : collect(),
+            'documentCategories' => DocumentCategory::grouped(),
+            'categoryMeta' => DocumentCategory::frontendMeta(),
+            'maxUploadMb' => (int) ($documentsService->maxFileSizeKb() / 1024),
         ]);
     }
 
-    public function store(Request $request, AuditLogger $audit)
+    public function store(Request $request, AuditLogger $audit, DocumentService $documentsService)
     {
         $user = $request->user();
         $clientId = $user->isFalcon() ? $request->input('client_id') : $user->client_id;
 
         abort_if(! $clientId, 403, 'Your account is not linked to a client.');
 
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'client_id' => [$user->isFalcon() ? 'required' : 'nullable', 'uuid', 'exists:clients,id'],
             'reference' => ['nullable', 'string', 'max:100', Rule::unique('debt_cases', 'reference')->where('client_id', $clientId)],
             'debtor_name' => ['required', 'string', 'max:255'],
@@ -126,7 +145,7 @@ class BorrowerController extends Controller
             'date_of_default' => ['nullable', 'date'],
             'borrower_category_id' => $this->categoryRule($clientId),
             'notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        ], $this->documentValidationRules($request, $documentsService)), $this->documentValidationMessages());
 
         $case = DebtCase::create([
             'client_id' => $clientId,
@@ -161,27 +180,43 @@ class BorrowerController extends Controller
             'category_id' => $case->borrower_category_id,
         ]);
 
-        return redirect()->route('borrowers.show', $case)->with('status', 'Borrower created.');
+        $uploadedCount = $this->storeBorrowerDocuments($request, $case, $documentsService, $audit);
+
+        $message = $uploadedCount > 0
+            ? sprintf('Borrower created with %d document(s).', $uploadedCount)
+            : 'Borrower created.';
+
+        return redirect()->route('borrowers.show', $case)->with('status', $message);
     }
 
-    public function edit(Request $request, DebtCase $case)
+    public function edit(Request $request, DebtCase $case, DocumentService $documentsService)
     {
-        $this->authorizeBorrower($request->user(), $case);
+        $user = $request->user();
+        $this->authorizeBorrower($user, $case);
+
+        $case->load('documents');
+        $existingDocuments = $user->isFalcon()
+            ? $case->documents
+            : $case->documents->where('visibility', 'client');
 
         return view('borrowers.edit', [
             'case' => $case,
             'categories' => $this->categoriesFor($case->client_id),
             'currencies' => self::CURRENCIES,
+            'existingDocuments' => $existingDocuments,
+            'documentCategories' => DocumentCategory::grouped(),
+            'categoryMeta' => DocumentCategory::frontendMeta(),
+            'maxUploadMb' => (int) ($documentsService->maxFileSizeKb() / 1024),
         ]);
     }
 
-    public function update(Request $request, DebtCase $case, AuditLogger $audit)
+    public function update(Request $request, DebtCase $case, AuditLogger $audit, DocumentService $documentsService)
     {
         $this->authorizeBorrower($request->user(), $case);
 
         $clientId = $case->client_id;
 
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'reference' => ['required', 'string', 'max:100', Rule::unique('debt_cases', 'reference')->where('client_id', $clientId)->ignore($case->id)],
             'debtor_name' => ['required', 'string', 'max:255'],
             'debtor_phone' => ['nullable', 'string', 'max:40'],
@@ -195,10 +230,11 @@ class BorrowerController extends Controller
             'date_of_default' => ['nullable', 'date'],
             'borrower_category_id' => $this->categoryRule($clientId),
             'notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        ], $this->documentValidationRules($request, $documentsService)), $this->documentValidationMessages());
 
         $data['currency'] = strtoupper($data['currency']);
-        $case->update($data);
+        $caseFields = collect($data)->except(['doc_national_id', 'doc_selfie', 'doc_payslip', 'doc_proof_of_address', 'doc_agreement', 'extra_documents'])->all();
+        $case->update($caseFields);
         $changes = array_keys($case->getChanges());
 
         if ($changes !== []) {
@@ -215,7 +251,13 @@ class BorrowerController extends Controller
             ]);
         }
 
-        return redirect()->route('borrowers.show', $case)->with('status', 'Borrower updated.');
+        $uploadedCount = $this->storeBorrowerDocuments($request, $case, $documentsService, $audit);
+
+        $message = $uploadedCount > 0
+            ? sprintf('Borrower updated and %d document(s) uploaded.', $uploadedCount)
+            : 'Borrower updated.';
+
+        return redirect()->route('borrowers.show', $case)->with('status', $message);
     }
 
     public function destroy(Request $request, DebtCase $case, AuditLogger $audit)
@@ -493,5 +535,95 @@ class BorrowerController extends Controller
     private function authorizeBorrower($user, DebtCase $case): void
     {
         abort_unless($user->isFalcon() || $case->client_id === $user->client_id, 403);
+    }
+
+    /** @return array<string, mixed> */
+    private function documentValidationRules(Request $request, DocumentService $documentsService): array
+    {
+        $maxKb = $documentsService->maxFileSizeKb();
+        $rules = [
+            'extra_documents' => ['nullable', 'array', 'max:10'],
+            'extra_documents.*.category' => ['nullable', Rule::enum(DocumentCategory::class)],
+            'extra_documents.*.title' => ['nullable', 'string', 'max:255'],
+            'extra_documents.*.notes' => ['nullable', 'string', 'max:1000'],
+        ];
+
+        foreach (self::QUICK_DOCUMENT_SLOTS as $field => $category) {
+            $rules[$field] = ['nullable', 'file', 'max:'.$maxKb, 'mimes:'.implode(',', $category->allowedExtensions())];
+        }
+
+        foreach ($request->file('extra_documents', []) as $index => $row) {
+            if (! isset($row['file']) || ! $row['file'] instanceof UploadedFile) {
+                continue;
+            }
+
+            $category = DocumentCategory::tryFrom((string) $request->input("extra_documents.$index.category")) ?? DocumentCategory::General;
+            $rules["extra_documents.$index.file"] = [
+                'nullable',
+                'file',
+                'max:'.$maxKb,
+                'mimes:'.implode(',', $category->allowedExtensions()),
+            ];
+        }
+
+        return $rules;
+    }
+
+    /** @return array<string, string> */
+    private function documentValidationMessages(): array
+    {
+        return [
+            'doc_national_id.mimes' => 'National ID / Passport must be a PDF, JPG, JPEG, or PNG file.',
+            'doc_selfie.mimes' => 'Borrower selfie must be a PNG, JPG, or JPEG image.',
+            'doc_payslip.mimes' => 'Payslip must be a supported document or image format.',
+            'doc_proof_of_address.mimes' => 'Proof of address must be a supported document or image format.',
+        ];
+    }
+
+    private function storeBorrowerDocuments(Request $request, DebtCase $case, DocumentService $documentsService, AuditLogger $audit): int
+    {
+        $count = 0;
+        $user = $request->user();
+
+        foreach (self::QUICK_DOCUMENT_SLOTS as $field => $category) {
+            $file = $request->file($field);
+            if ($file instanceof UploadedFile) {
+                $documentsService->store(
+                    case: $case,
+                    user: $user,
+                    file: $file,
+                    category: $category,
+                    title: $category->shortLabel(),
+                    visibility: 'client',
+                    audit: $audit,
+                );
+                $count++;
+            }
+        }
+
+        foreach ($request->file('extra_documents', []) as $index => $row) {
+            $file = $row['file'] ?? null;
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            $category = DocumentCategory::tryFrom((string) $request->input("extra_documents.$index.category")) ?? DocumentCategory::General;
+            $title = $request->input("extra_documents.$index.title");
+            $notes = $request->input("extra_documents.$index.notes");
+
+            $documentsService->store(
+                case: $case,
+                user: $user,
+                file: $file,
+                category: $category,
+                title: is_string($title) ? $title : null,
+                visibility: 'client',
+                notes: is_string($notes) ? $notes : null,
+                audit: $audit,
+            );
+            $count++;
+        }
+
+        return $count;
     }
 }

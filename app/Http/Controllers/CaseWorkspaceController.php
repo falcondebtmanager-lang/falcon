@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DocumentCategory;
 use App\Models\DebtCase;
 use App\Models\Document;
 use App\Models\Payment;
@@ -12,11 +13,12 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CommunicationService;
+use App\Services\DocumentService;
 use App\Services\WebhookDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CaseWorkspaceController extends Controller
 {
@@ -337,55 +339,71 @@ class CaseWorkspaceController extends Controller
         return back()->with('status', 'Asset recorded.');
     }
 
-    public function storeDocument(Request $request, DebtCase $case, AuditLogger $audit)
+    public function storeDocument(Request $request, DebtCase $case, DocumentService $documents, AuditLogger $audit)
     {
+        $categoryInput = $request->validate([
+            'category' => ['required', Rule::enum(DocumentCategory::class)],
+        ]);
+
+        $category = DocumentCategory::from($categoryInput['category']);
+
         $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx,csv'],
-            'category' => ['required', 'in:general,proof_of_debt,agreement,legal,payment_plan,correspondence'],
-            'visibility' => ['required', 'in:internal,client'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'file' => [
+                'required',
+                'file',
+                'max:'.$documents->maxFileSizeKb(),
+                'mimes:'.implode(',', $category->allowedExtensions()),
+            ],
+            'visibility' => ['nullable', 'in:internal,client'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'file.mimes' => 'The :attribute for '.$category->label().' must be one of: '.$category->formatHint().'.',
         ]);
 
-        $file = $request->file('file');
-        $path = $file->store('documents/'.$case->client_id, 'local');
-
-        $document = Document::create([
-            'client_id' => $case->client_id,
-            'case_id' => $case->id,
-            'uploaded_by' => $request->user()->id,
-            'title' => $data['title'],
-            'original_filename' => $file->getClientOriginalName(),
-            'stored_path' => $path,
-            'mime_type' => $file->getClientMimeType(),
-            'size_bytes' => $file->getSize(),
-            'category' => $data['category'],
-            'visibility' => $data['visibility'],
-        ]);
-
-        $case->events()->create([
-            'type' => 'document',
-            'description' => 'Document uploaded: '.$document->title,
-            'is_internal' => $document->visibility === 'internal',
-            'created_by' => $request->user()->id,
-        ]);
-
-        $audit->log('document.uploaded', $document, ['case_id' => $case->id, 'category' => $document->category, 'visibility' => $document->visibility]);
+        $documents->store(
+            case: $case,
+            user: $request->user(),
+            file: $request->file('file'),
+            category: $category,
+            title: $data['title'] ?? null,
+            visibility: $data['visibility'] ?? 'client',
+            notes: $data['notes'] ?? null,
+            audit: $audit,
+        );
 
         return back()->with('status', 'Document uploaded.');
     }
 
-    public function downloadDocument(Document $document)
+    public function viewDocument(Request $request, Document $document, DocumentService $documents)
     {
-        abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+        abort_unless($documents->canAccess($request->user(), $document), 403);
 
-        return Storage::disk('local')->download($document->stored_path, $document->original_filename);
+        return $documents->streamInline($document);
     }
 
-    public function deleteDocument(Request $request, Document $document, AuditLogger $audit)
+    public function openDocument(Request $request, Document $document, DocumentService $documents)
     {
-        Storage::disk('local')->delete($document->stored_path);
-        $document->delete();
-        $audit->log('document.deleted', $document, ['case_id' => $document->case_id]);
+        abort_unless($documents->canAccess($request->user(), $document), 403);
+
+        $document->load(['debtCase', 'uploader']);
+
+        return view('documents.show', [
+            'document' => $document,
+            'case' => $document->debtCase,
+        ]);
+    }
+
+    public function downloadDocument(Request $request, Document $document, DocumentService $documents)
+    {
+        abort_unless($documents->canAccess($request->user(), $document), 403);
+
+        return $documents->download($document);
+    }
+
+    public function deleteDocument(Request $request, Document $document, DocumentService $documents, AuditLogger $audit)
+    {
+        $documents->delete($document, $audit);
 
         return back()->with('status', 'Document deleted.');
     }
