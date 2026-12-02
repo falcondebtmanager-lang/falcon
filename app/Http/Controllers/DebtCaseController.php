@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\CaseStage;
+use App\Enums\CaseStatus;
+use App\Models\Client;
+use App\Models\CommunicationTemplate;
+use App\Models\DebtCase;
+use App\Models\SavedView;
+use App\Models\User;
+use App\Services\AuditLogger;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class DebtCaseController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $cases = DebtCase::query()
+            ->with(['client', 'assignee'])
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $query->where(fn ($query) => $query->where('reference', 'like', $term)->orWhere('debtor_name', 'like', $term));
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
+            ->when($request->filled('stage'), fn ($query) => $query->where('stage', $request->string('stage')))
+            ->when($request->filled('assigned'), fn ($query) => $query->where('assigned_to', $request->string('assigned')))
+            ->when($user->isFalcon() && $request->filled('client'), fn ($query) => $query->where('client_id', $request->string('client')))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('cases.index', [
+            'cases' => $cases,
+            'statuses' => CaseStatus::options(),
+            'stages' => CaseStage::options(),
+            'clients' => $user->isFalcon() ? Client::query()->orderBy('name')->get() : collect(),
+            'staff' => $user->isFalcon() ? User::query()->whereIn('role', ['falcon_admin', 'falcon_staff'])->orderBy('name')->get() : collect(),
+            'savedViews' => SavedView::query()
+                ->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('is_shared', true))
+                ->where('route', 'cases.index')
+                ->orderBy('name')
+                ->get(),
+        ]);
+    }
+
+    public function show(Request $request, DebtCase $case)
+    {
+        $user = $request->user();
+        $case->load([
+            'client', 'batch', 'assignee',
+            'confirmedPayments.recorder',
+            'paymentPlans.installments',
+            'documents.uploader',
+            'tasks.assignee',
+        ]);
+
+        if ($user->isFalcon()) {
+            $case->load(['communications.user', 'legalMatters.assignee', 'fieldVisits.agent', 'assets']);
+        }
+
+        $events = $user->isFalcon()
+            ? $case->events()->with('creator')->get()
+            : $case->clientVisibleEvents()->with('creator')->get();
+
+        return view('cases.show', [
+            'case' => $case,
+            'events' => $events,
+            'statuses' => CaseStatus::options(),
+            'stages' => CaseStage::options(),
+            'staff' => $user->isFalcon() ? User::query()->whereIn('role', ['falcon_admin', 'falcon_staff'])->orderBy('name')->get() : collect(),
+            'templates' => CommunicationTemplate::query()
+                ->where('is_active', true)
+                ->where(fn ($query) => $query->whereNull('client_id')->orWhere('client_id', $case->client_id))
+                ->orderBy('name')
+                ->get(),
+        ]);
+    }
+
+    public function update(Request $request, DebtCase $case, AuditLogger $audit)
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(CaseStatus::class)],
+            'stage' => ['required', Rule::enum(CaseStage::class)],
+            'assigned_to' => ['nullable', 'uuid', 'exists:users,id'],
+        ]);
+
+        $before = ['status' => $case->status->value, 'stage' => $case->stage->value, 'assigned_to' => $case->assigned_to];
+
+        $case->update([
+            'status' => $data['status'],
+            'stage' => $data['stage'],
+            'assigned_to' => $data['assigned_to'] ?? null,
+        ]);
+
+        $case->events()->create([
+            'type' => 'status_changed',
+            'description' => sprintf(
+                'Status: %s to %s. Stage: %s to %s.',
+                ucwords(str_replace('_', ' ', $before['status'])),
+                CaseStatus::from($data['status'])->label(),
+                ucfirst($before['stage']),
+                CaseStage::from($data['stage'])->label(),
+            ),
+            'is_internal' => false,
+            'created_by' => $request->user()->id,
+        ]);
+
+        $audit->log('case.updated', $case, [
+            'before' => $before,
+            'after' => ['status' => $data['status'], 'stage' => $data['stage'], 'assigned_to' => $data['assigned_to'] ?? null],
+        ]);
+
+        return redirect()->route('cases.show', $case)->with('status', 'Case updated.');
+    }
+
+    public function storeEvent(Request $request, DebtCase $case, AuditLogger $audit)
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'description' => ['required', 'string', 'max:5000'],
+            'is_internal' => ['nullable', 'boolean'],
+        ]);
+
+        $isInternal = $user->isFalcon() && $request->boolean('is_internal');
+
+        $event = $case->events()->create([
+            'type' => $isInternal ? 'internal_note' : 'note',
+            'description' => $data['description'],
+            'is_internal' => $isInternal,
+            'created_by' => $user->id,
+        ]);
+
+        $audit->log('case.event_created', $case, ['event_id' => $event->id, 'internal' => $isInternal]);
+
+        return redirect()->route('cases.show', $case)->with('status', 'Timeline updated.');
+    }
+}

@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+@source "../**/*.vue";
+
+@theme {
+    --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Merriweather', Georgia, 'Times New Roman', serif;
+
+    --color-brand-50: #eef2fb;
+    --color-brand-100: #dbe2f7;
+    --color-brand-200: #bcc9ee;
+    --color-brand-300: #93a6e2;
+    --color-brand-400: #6a80d4;
+    --color-brand-500: #4a5fbf;
+    --color-brand-600: #2f4496;
+    --color-brand-700: #28397f;
+    --color-brand-800: #1d2b66;
+    --color-brand-900: #16204f;
+
+    --color-accent: #3fb4c0;
+    --color-accent-dark: #2f98a3;
+    --color-gold: #ffc20e;
+    --color-gold-dark: #e6ab00;
+    --color-gold-soft: #fff3cc;
+
+    --color-ink: #1f2a44;
+    --color-muted: #55627f;
+    --color-line: #e0e6f0;
+    --color-soft: #f3f6fb;
+}
+
+@layer base {
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-serif);
+        letter-spacing: -0.01em;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-gold);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: var(--color-gold);
+        color: var(--color-brand-900);
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-sm border border-line bg-white;
+    }
+
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3;
+    }
+
+    .card-title {
+        @apply text-sm font-semibold text-ink;
+    }
+
+    .label {
+        @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-muted;
+    }
+
+    .input {
+        @apply w-full rounded-sm border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200;
+    }
+
+    .btn-gold {
+        @apply inline-flex items-center justify-center gap-2 rounded-sm bg-gold px-4 py-2 text-sm font-bold text-brand-900 transition hover:bg-gold-dark;
+    }
+
+    .btn-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-sm border border-line bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-soft;
+    }
+
+    .btn-sm {
+        @apply px-2.5 py-1 text-xs;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    }
+
+    .table-base {
+        @apply min-w-full divide-y divide-line text-sm;
+    }
+
+    .th {
+        @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+    }
+
+    .td {
+        @apply px-4 py-2.5 align-top text-ink;
+    }
+}
