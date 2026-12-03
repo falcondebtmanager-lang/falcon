@@ -126,6 +126,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->middleware('can:view-reports')->name('reports.index');
         Route::get('/reports/export/cases', [ReportController::class, 'exportCases'])->middleware('can:view-reports')->name('reports.export.cases');
         Route::get('/reports/export/payments', [ReportController::class, 'exportPayments'])->middleware('can:view-reports')->name('reports.export.payments');
+        Route::get('/reports/export/tracking', [ReportController::class, 'exportTracking'])->middleware('can:view-reports')->name('reports.export.tracking');
+        Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->middleware('can:view-reports')->name('reports.export.pdf');
         Route::get('/reports/clients/{client}', [ReportController::class, 'clientStatement'])->middleware('can:manage-clients')->name('reports.client');
         Route::get('/reports/clients/{client}/pdf', [ReportController::class, 'clientStatementPdf'])->middleware('can:manage-clients')->name('reports.client.pdf');
 

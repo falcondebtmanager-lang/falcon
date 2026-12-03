@@ -118,4 +118,56 @@ class HelsbTrackingTest extends TestCase
             ->assertOk()
             ->assertSee($pendingCase->debtor_name);
     }
+
+    public function test_helsb_client_portal_supports_daily_weekly_monthly_yearly_and_all_report_types(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.default' => 'local']);
+
+        User::create([
+            'name' => 'Falcon Admin',
+            'email' => 'admin@falcon.test',
+            'role' => Role::FalconAdmin,
+            'password' => 'Falcon-Demo-2026!',
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->seed(HelsbSeeder::class);
+
+        $owner = User::where('email', 'recoveries@helsb.gov.zm')->firstOrFail();
+        $from = now()->subDays(10)->toDateString();
+        $to = now()->toDateString();
+
+        foreach (['daily', 'weekly', 'monthly', 'yearly'] as $period) {
+            $this->actingAs($owner)
+                ->get("/reports?period={$period}&from={$from}&to={$to}")
+                ->assertOk()
+                ->assertSee('Reports &amp; Analytics', false)
+                ->assertSee(ucfirst($period).' recovery trend');
+        }
+
+        foreach (['overview', 'tracking', 'collections', 'aging', 'operations'] as $reportType) {
+            $this->actingAs($owner)
+                ->get("/reports?report_type={$reportType}&period=monthly&from={$from}&to={$to}")
+                ->assertOk();
+        }
+
+        $this->actingAs($owner)
+            ->get('/reports?report_type=tracking')
+            ->assertOk()
+            ->assertSee('By institution')
+            ->assertSee('By graduation year')
+            ->assertSee('University of Zambia (UNZA)');
+
+        $this->actingAs($owner)
+            ->get('/reports/export/tracking')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $this->actingAs($owner)
+            ->get("/reports/export/pdf?period=monthly&from={$from}&to={$to}")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
 }
