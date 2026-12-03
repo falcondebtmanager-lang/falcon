@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
+use App\Enums\TrackingStatus;
 use App\Models\Client;
 use App\Models\CommunicationTemplate;
 use App\Models\DebtCase;
@@ -22,23 +23,42 @@ class DebtCaseController extends Controller
         $user = $request->user();
 
         $cases = DebtCase::query()
-            ->with(['client', 'assignee'])
+            ->with(['client', 'assignee', 'tracker'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.$request->string('q').'%';
                 $query->where(fn ($query) => $query->where('reference', 'like', $term)->orWhere('debtor_name', 'like', $term));
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->when($request->filled('stage'), fn ($query) => $query->where('stage', $request->string('stage')))
+            ->when($request->filled('tracking_status'), fn ($query) => $query->where('tracking_status', $request->string('tracking_status')))
             ->when($request->filled('assigned'), fn ($query) => $query->where('assigned_to', $request->string('assigned')))
             ->when($user->isFalcon() && $request->filled('client'), fn ($query) => $query->where('client_id', $request->string('client')))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
+        $trackingRaw = DebtCase::query()
+            ->when($user->isFalcon() && $request->filled('client'), fn ($query) => $query->where('client_id', $request->string('client')))
+            ->selectRaw('tracking_status, count(*) as total')
+            ->groupBy('tracking_status')
+            ->pluck('total', 'tracking_status');
+
+        $trackingCounts = [
+            'pending' => (int) ($trackingRaw[TrackingStatus::Pending->value] ?? 0),
+            'in_progress' => (int) ($trackingRaw[TrackingStatus::InProgress->value] ?? 0),
+            'found' => (int) ($trackingRaw[TrackingStatus::Found->value] ?? 0),
+            'unreachable' => (int) ($trackingRaw[TrackingStatus::Unreachable->value] ?? 0),
+        ];
+        $trackingCounts['tracked'] = $trackingCounts['in_progress'] + $trackingCounts['found'] + $trackingCounts['unreachable'];
+        $trackingCounts['total'] = $trackingCounts['pending'] + $trackingCounts['tracked'];
+
         return view('cases.index', [
             'cases' => $cases,
             'statuses' => CaseStatus::options(),
             'stages' => CaseStage::options(),
+            'trackingStatuses' => TrackingStatus::options(),
+            'trackingStatuses' => TrackingStatus::options(),
+            'trackingCounts' => $trackingCounts,
             'clients' => $user->isFalcon() ? Client::query()->orderBy('name')->get() : collect(),
             'staff' => $user->isFalcon() ? User::query()->whereIn('role', ['falcon_admin', 'falcon_staff'])->orderBy('name')->get() : collect(),
             'savedViews' => SavedView::query()
@@ -53,7 +73,7 @@ class DebtCaseController extends Controller
     {
         $user = $request->user();
         $case->load([
-            'client', 'batch', 'assignee',
+            'client', 'batch', 'assignee', 'tracker', 'borrowerCategory',
             'confirmedPayments.recorder',
             'paymentPlans.installments',
             'documents.uploader',
@@ -73,6 +93,7 @@ class DebtCaseController extends Controller
             'events' => $events,
             'statuses' => CaseStatus::options(),
             'stages' => CaseStage::options(),
+            'trackingStatuses' => TrackingStatus::options(),
             'staff' => $user->isFalcon() ? User::query()->whereIn('role', ['falcon_admin', 'falcon_staff'])->orderBy('name')->get() : collect(),
             'templates' => CommunicationTemplate::query()
                 ->where('is_active', true)
@@ -121,6 +142,43 @@ class DebtCaseController extends Controller
         ]);
 
         return redirect()->route('cases.show', $case)->with('status', 'Case updated.');
+    }
+
+    public function updateTracking(Request $request, DebtCase $case, AuditLogger $audit)
+    {
+        $data = $request->validate([
+            'tracking_status' => ['required', Rule::enum(TrackingStatus::class)],
+            'tracking_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $before = $case->tracking_status?->value ?? TrackingStatus::Pending->value;
+        $newStatus = TrackingStatus::from($data['tracking_status']);
+
+        $case->update([
+            'tracking_status' => $newStatus->value,
+            'tracking_notes' => $data['tracking_notes'] ?? null,
+            'tracked_at' => now(),
+            'tracked_by' => $request->user()->id,
+        ]);
+
+        $description = sprintf('Borrower tracking updated to %s.', $newStatus->label());
+        if (! empty($data['tracking_notes'])) {
+            $description .= ' '.$data['tracking_notes'];
+        }
+
+        $case->events()->create([
+            'type' => 'tracking_updated',
+            'description' => $description,
+            'is_internal' => false,
+            'created_by' => $request->user()->id,
+        ]);
+
+        $audit->log('case.tracking_updated', $case, [
+            'before' => $before,
+            'after' => $newStatus->value,
+        ]);
+
+        return redirect()->route('cases.show', $case)->with('status', 'Borrower tracking updated.');
     }
 
     public function storeEvent(Request $request, DebtCase $case, AuditLogger $audit)

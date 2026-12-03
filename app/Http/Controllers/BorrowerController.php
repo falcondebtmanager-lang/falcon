@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
+use App\Enums\TrackingStatus;
 use App\Models\BorrowerCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
@@ -62,6 +63,7 @@ class BorrowerController extends Controller
             'categories' => $categories,
             'statuses' => CaseStatus::options(),
             'stages' => CaseStage::options(),
+            'trackingStatuses' => TrackingStatus::options(),
             'stats' => $this->stats($request),
             'archived' => $archived,
             'clients' => $user->isFalcon() ? Client::query()->orderBy('name')->get() : collect(),
@@ -407,6 +409,7 @@ class BorrowerController extends Controller
             })
             ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')))
             ->when($request->filled('stage'), fn (Builder $query) => $query->where('stage', $request->string('stage')))
+            ->when($request->filled('tracking_status'), fn (Builder $query) => $query->where('tracking_status', $request->string('tracking_status')))
             ->when($request->filled('aging'), function (Builder $query) use ($request) {
                 $query->whereNotIn('status', self::TERMINAL_STATUSES);
 

@@ -30,6 +30,7 @@
                     <h1 class="text-2xl font-bold tracking-tight">{{ $case->debtor_name }}</h1>
                     @include('partials.category-badge', ['category' => $case->borrowerCategory])
                     @include('partials.case-status', ['status' => $case->status])
+                    @include('partials.tracking-status', ['trackingStatus' => $case->tracking_status])
                     <span class="badge {{ $risk['tone'] }}">{{ $risk['label'] }} risk</span>
                 </div>
                 <p class="mt-1 text-sm text-slate-500">
@@ -82,7 +83,14 @@
                     <div><dt class="text-muted">Alternate phone</dt><dd>{{ $case->debtor_alt_phone ?: '—' }}</dd></div>
                     <div><dt class="text-muted">Email</dt><dd>{{ $case->debtor_email ?: '—' }}</dd></div>
                     <div><dt class="text-muted">National ID</dt><dd>{{ $case->debtor_national_id ?: '—' }}</dd></div>
+                    @if ($case->institution)
+                        <div><dt class="text-muted">Institution</dt><dd>{{ $case->institution }}</dd></div>
+                    @endif
+                    @if ($case->graduation_year)
+                        <div><dt class="text-muted">Graduation year</dt><dd>{{ $case->graduation_year }} ({{ max(0, now()->year - $case->graduation_year) }} yrs ago)</dd></div>
+                    @endif
                     <div class="sm:col-span-2"><dt class="text-muted">Address</dt><dd>{{ $case->debtor_address ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-muted">Tracking update</dt><dd>@include('partials.tracking-status', ['trackingStatus' => $case->tracking_status]) @if ($case->tracking_notes) <span class="ml-2 text-slate-600">{{ $case->tracking_notes }}</span> @endif</dd></div>
                     <div class="sm:col-span-2"><dt class="text-muted">Notes</dt><dd class="whitespace-pre-line">{{ $case->notes ?: '—' }}</dd></div>
                 </dl>
             </div>

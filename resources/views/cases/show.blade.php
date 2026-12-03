@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', $case->reference)
 
@@ -10,6 +10,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-2xl font-bold tracking-tight">{{ $case->reference }}</h1>
                 @include('partials.case-status', ['status' => $case->status])
+                @include('partials.tracking-status', ['trackingStatus' => $case->tracking_status])
                 <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">{{ $case->stage->label() }} stage</span>
             </div>
             <p class="text-sm text-slate-500">{{ $case->debtor_name }} &middot; {{ $case->client?->name }}</p>
@@ -32,8 +33,14 @@
                     <div><dt class="text-slate-500">Email</dt><dd>{{ $case->debtor_email ?: 'â€”' }}</dd></div>
                     <div><dt class="text-slate-500">National ID</dt><dd>{{ $case->debtor_national_id ?: 'â€”' }}</dd></div>
                     <div><dt class="text-slate-500">Due date</dt><dd>{{ $case->due_date?->toFormattedDateString() ?? 'â€”' }}</dd></div>
-                    <div><dt class="text-slate-500">Date of default</dt><dd>{{ $case->date_of_default?->toFormattedDateString() ?? 'â€”' }}</dd></div>
-                    <div><dt class="text-slate-500">Assigned to</dt><dd>{{ $case->assignee?->name ?? 'â€”' }}</dd></div>
+                    <div><dt class="text-slate-500">Date of default</dt><dd>{{ $case->date_of_default?->toFormattedDateString() ?? '—' }}</dd></div>
+                    <div><dt class="text-slate-500">Assigned to</dt><dd>{{ $case->assignee?->name ?? '—' }}</dd></div>
+                    @if ($case->institution)
+                        <div><dt class="text-slate-500">Institution</dt><dd>{{ $case->institution }}</dd></div>
+                    @endif
+                    @if ($case->graduation_year)
+                        <div><dt class="text-slate-500">Graduation year</dt><dd>{{ $case->graduation_year }} ({{ max(0, now()->year - $case->graduation_year) }} yrs ago)</dd></div>
+                    @endif
                     <div class="sm:col-span-2"><dt class="text-slate-500">Address</dt><dd>{{ $case->debtor_address ?: 'â€”' }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-slate-500">Notes</dt><dd class="whitespace-pre-line">{{ $case->notes ?: 'â€”' }}</dd></div>
                     @if ($user->isFalcon() && $case->batch)
@@ -136,6 +143,46 @@
 
                         <button type="submit" class="w-full rounded-sm bg-gold px-4 py-2 text-sm font-bold text-brand-900 hover:bg-gold-dark">
                             Save changes
+                        </button>
+                    </form>
+                </div>
+
+                <div class="rounded-sm border border-slate-200 bg-white p-5">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-semibold text-slate-700">Borrower tracking</h2>
+                        @include('partials.tracking-status', ['trackingStatus' => $case->tracking_status, 'short' => true])
+                    </div>
+                    <form method="POST" action="{{ route('cases.tracking.update', $case) }}" class="space-y-3">
+                        @csrf
+                        @method('PATCH')
+
+                        <div>
+                            <label for="tracking_status" class="mb-1 block text-sm font-medium">Tracking status</label>
+                            <select id="tracking_status" name="tracking_status" class="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm">
+                                @foreach ($trackingStatuses as $value => $label)
+                                    <option value="{{ $value }}" @selected(($case->tracking_status?->value ?? 'pending') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="tracking_notes" class="mb-1 block text-sm font-medium">Tracing / location notes</label>
+                            <textarea id="tracking_notes" name="tracking_notes" rows="3"
+                                      placeholder="Employer, current address, NAPSA/ZRA trace, field visit findings..."
+                                      class="w-full rounded-sm border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200">{{ old('tracking_notes', $case->tracking_notes) }}</textarea>
+                        </div>
+
+                        @if ($case->tracked_at)
+                            <p class="text-xs text-slate-500">
+                                Last tracked {{ $case->tracked_at->diffForHumans() }}
+                                @if ($case->tracker)
+                                    by {{ $case->tracker->name }}
+                                @endif
+                            </p>
+                        @endif
+
+                        <button type="submit" class="w-full rounded-sm border border-brand-600 bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700">
+                            Update tracking
                         </button>
                     </form>
                 </div>

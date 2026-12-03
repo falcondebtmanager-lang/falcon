@@ -11,8 +11,8 @@ class Client extends Model
     use HasUuids;
 
     protected $fillable = [
-        'name', 'registration_number', 'contact_name', 'contact_email',
-        'contact_phone', 'status', 'notes', 'dpa_accepted_at', 'dpa_version',
+        'name', 'logo_path', 'registration_number', 'contact_name', 'contact_email',
+        'contact_phone', 'website', 'status', 'notes', 'dpa_accepted_at', 'dpa_version',
         'dpa_accepted_by', 'commission_rate', 'billing_email', 'billing_address',
         'retention_months',
     ];
@@ -79,5 +79,10 @@ class Client extends Model
     public function isActive(): bool
     {
         return $this->status === 'active';
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? asset($this->logo_path) : null;
     }
 }

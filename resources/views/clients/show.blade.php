@@ -10,6 +10,9 @@
                 <span class="mx-1 text-slate-300">/</span> Portfolio overview
             </p>
             <div class="flex flex-wrap items-center gap-3">
+                @if ($client->logoUrl())
+                    <img src="{{ $client->logoUrl() }}" alt="{{ $client->name }}" class="h-11 w-auto rounded-sm border border-slate-200 bg-white p-1">
+                @endif
                 <h1 class="text-2xl font-bold tracking-tight">{{ $client->name }}</h1>
                 <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $client->status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                     {{ ucfirst($client->status) }}

@@ -52,11 +52,15 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $this->call(DemoBorrowerSeeder::class);
+        $this->call([
+            HelsbSeeder::class,
+            DemoBorrowerSeeder::class,
+        ]);
 
         $this->command?->info('Local demo accounts created:');
         $this->command?->line('  Falcon admin: admin@falcon.test / Falcon-Demo-2026!  (sign in at /falcon/login)');
-        $this->command?->line('  Client owner: owner@acme.test / Falcon-Demo-2026!  (sign in at /login)');
+        $this->command?->line('  Acme owner:   owner@acme.test / Falcon-Demo-2026!  (sign in at /login)');
+        $this->command?->line('  HELSB owner:  recoveries@helsb.gov.zm / Falcon-Demo-2026!  (sign in at /login)');
         $this->command?->line(config('auth.two_factor.required')
             ? '  Two-factor setup is required at first login.'
             : '  Two-factor authentication is disabled in this environment.');

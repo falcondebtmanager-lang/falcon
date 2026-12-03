@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
+use App\Enums\TrackingStatus;
 use App\Models\Concerns\BelongsToClient;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -32,9 +33,12 @@ class DebtCase extends Model
             'next_action_at' => 'datetime',
             'last_contacted_at' => 'datetime',
             'closed_at' => 'datetime',
+            'tracked_at' => 'datetime',
+            'graduation_year' => 'integer',
             'retention_until' => 'date',
             'stage' => CaseStage::class,
             'status' => CaseStatus::class,
+            'tracking_status' => TrackingStatus::class,
         ];
     }
 
@@ -51,6 +55,11 @@ class DebtCase extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function tracker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tracked_by');
     }
 
     public function events(): HasMany

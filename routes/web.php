@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/cases/bulk', [BulkCaseController::class, 'update'])->middleware('can:act-on-cases')->name('cases.bulk.update');
         Route::get('/cases/{case}', [DebtCaseController::class, 'show'])->name('cases.show');
         Route::patch('/cases/{case}', [DebtCaseController::class, 'update'])->middleware('can:act-on-cases')->name('cases.update');
+        Route::patch('/cases/{case}/tracking', [DebtCaseController::class, 'updateTracking'])->middleware('can:act-on-cases')->name('cases.tracking.update');
         Route::post('/cases/{case}/events', [DebtCaseController::class, 'storeEvent'])->name('cases.events.store');
 
         Route::middleware('can:view-borrowers')->group(function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TrackingStatus;
 use App\Models\AuditLog;
 use App\Models\BorrowerCategory;
 use App\Models\Client;
@@ -70,8 +71,30 @@ class DashboardController extends Controller
             ])
             ->all();
 
+        $trackingRaw = DebtCase::query()
+            ->selectRaw('tracking_status, count(*) as total')
+            ->groupBy('tracking_status')
+            ->pluck('total', 'tracking_status');
+
+        $trackingPending = (int) ($trackingRaw[TrackingStatus::Pending->value] ?? 0);
+        $trackingInProgress = (int) ($trackingRaw[TrackingStatus::InProgress->value] ?? 0);
+        $trackingFound = (int) ($trackingRaw[TrackingStatus::Found->value] ?? 0);
+        $trackingUnreachable = (int) ($trackingRaw[TrackingStatus::Unreachable->value] ?? 0);
+        $trackingTracked = $trackingInProgress + $trackingFound + $trackingUnreachable;
+        $trackingTotal = $trackingPending + $trackingTracked;
+
         $data = [
             'statusCounts' => $statusCounts,
+            'trackingCounts' => [
+                'total' => $trackingTotal,
+                'tracked' => $trackingTracked,
+                'found' => $trackingFound,
+                'in_progress' => $trackingInProgress,
+                'pending' => $trackingPending,
+                'unreachable' => $trackingUnreachable,
+                'tracked_rate' => $trackingTotal > 0 ? round($trackingTracked / $trackingTotal * 100, 1) : 0.0,
+                'found_rate' => $trackingTotal > 0 ? round($trackingFound / $trackingTotal * 100, 1) : 0.0,
+            ],
             'recentCases' => $recentCases,
             'recentBatches' => $recentBatches,
             'totalCases' => DebtCase::query()->count(),

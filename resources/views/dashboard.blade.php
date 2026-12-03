@@ -6,15 +6,20 @@
     @php($user = auth()->user())
 
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight">Welcome, {{ $user->name }}</h1>
-            <p class="text-sm text-slate-500">
-                @if ($user->isFalcon())
-                    Portfolio overview across all clients.
-                @else
-                    Overview for {{ $client?->name ?? 'your organisation' }}.
-                @endif
-            </p>
+        <div class="flex items-center gap-4">
+            @if (! $user->isFalcon() && isset($client) && $client?->logoUrl())
+                <img src="{{ $client->logoUrl() }}" alt="{{ $client->name }}" class="h-12 w-auto rounded-sm border border-slate-200 bg-white p-1.5 shadow-xs">
+            @endif
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">Welcome, {{ $user->name }}</h1>
+                <p class="text-sm text-slate-500">
+                    @if ($user->isFalcon())
+                        Portfolio overview across all clients.
+                    @else
+                        Overview for {{ $client?->name ?? 'your organisation' }}.
+                    @endif
+                </p>
+            </div>
         </div>
         @can('upload')
             <div class="flex flex-wrap gap-2">
@@ -90,6 +95,37 @@
             <div class="card p-4">
                 <p class="text-xs font-medium uppercase tracking-wide text-muted">Open cases</p>
                 <p class="mt-1 text-2xl font-bold">{{ number_format($openCases) }}</p>
+            </div>
+        </div>
+
+        <div class="mb-6 rounded-sm border border-slate-200 bg-white p-4">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-slate-700">Borrower tracking</h2>
+                <a href="{{ route('cases.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Track borrowers &rarr;</a>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div class="rounded-sm bg-slate-50 p-3">
+                    <p class="text-xs uppercase tracking-wide text-slate-500">Tracked</p>
+                    <p class="mt-1 text-lg font-bold text-brand-700">{{ number_format($trackingCounts['tracked']) }}</p>
+                    <p class="text-[11px] text-slate-400">{{ $trackingCounts['tracked_rate'] }}% of portfolio</p>
+                </div>
+                <a href="{{ route('cases.index', ['tracking_status' => 'found']) }}" class="rounded-sm bg-emerald-50/70 p-3 hover:bg-emerald-50">
+                    <p class="text-xs uppercase tracking-wide text-emerald-700">Found</p>
+                    <p class="mt-1 text-lg font-bold text-emerald-700">{{ number_format($trackingCounts['found']) }}</p>
+                    <p class="text-[11px] text-emerald-600">{{ $trackingCounts['found_rate'] }}% located</p>
+                </a>
+                <a href="{{ route('cases.index', ['tracking_status' => 'in_progress']) }}" class="rounded-sm bg-sky-50/70 p-3 hover:bg-sky-50">
+                    <p class="text-xs uppercase tracking-wide text-sky-700">In progress</p>
+                    <p class="mt-1 text-lg font-bold text-sky-700">{{ number_format($trackingCounts['in_progress']) }}</p>
+                </a>
+                <a href="{{ route('cases.index', ['tracking_status' => 'pending']) }}" class="rounded-sm bg-amber-50/70 p-3 hover:bg-amber-50">
+                    <p class="text-xs uppercase tracking-wide text-amber-700">Pending</p>
+                    <p class="mt-1 text-lg font-bold text-amber-700">{{ number_format($trackingCounts['pending']) }}</p>
+                </a>
+                <a href="{{ route('cases.index', ['tracking_status' => 'unreachable']) }}" class="rounded-sm bg-rose-50/70 p-3 hover:bg-rose-50">
+                    <p class="text-xs uppercase tracking-wide text-rose-700">Unreachable</p>
+                    <p class="mt-1 text-lg font-bold text-rose-700">{{ number_format($trackingCounts['unreachable']) }}</p>
+                </a>
             </div>
         </div>
 
@@ -225,6 +261,43 @@
                 @else
                     <p class="mt-1 text-sm font-medium text-slate-500">No upcoming dues</p>
                 @endif
+            </div>
+        </div>
+
+        <div class="mb-6 card p-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-700">Borrower tracking status</h2>
+                    <p class="text-xs text-muted">Live tracing progress by Falcon Debt Managers across your borrowers.</p>
+                </div>
+                <span class="badge bg-brand-100 text-brand-800">{{ $trackingCounts['tracked_rate'] }}% tracked &middot; {{ $trackingCounts['found_rate'] }}% found</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div class="rounded-sm border border-slate-200 bg-slate-50 p-3">
+                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tracked borrowers</p>
+                    <p class="mt-1 text-2xl font-bold text-brand-700">{{ number_format($trackingCounts['tracked']) }}</p>
+                    <p class="text-[11px] text-slate-400">of {{ number_format($trackingCounts['total']) }} total</p>
+                </div>
+                <a href="{{ route('borrowers.index', ['tracking_status' => 'found']) }}" class="rounded-sm border border-emerald-200 bg-emerald-50/60 p-3 hover:bg-emerald-50">
+                    <p class="text-xs font-medium uppercase tracking-wide text-emerald-700">Found / Located</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($trackingCounts['found']) }}</p>
+                    <p class="text-[11px] text-emerald-600">{{ $trackingCounts['found_rate'] }}% located</p>
+                </a>
+                <a href="{{ route('borrowers.index', ['tracking_status' => 'in_progress']) }}" class="rounded-sm border border-sky-200 bg-sky-50/60 p-3 hover:bg-sky-50">
+                    <p class="text-xs font-medium uppercase tracking-wide text-sky-700">In progress</p>
+                    <p class="mt-1 text-2xl font-bold text-sky-700">{{ number_format($trackingCounts['in_progress']) }}</p>
+                    <p class="text-[11px] text-sky-600">Actively tracing</p>
+                </a>
+                <a href="{{ route('borrowers.index', ['tracking_status' => 'pending']) }}" class="rounded-sm border border-amber-200 bg-amber-50/60 p-3 hover:bg-amber-50">
+                    <p class="text-xs font-medium uppercase tracking-wide text-amber-700">Pending</p>
+                    <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($trackingCounts['pending']) }}</p>
+                    <p class="text-[11px] text-amber-600">Queued to trace</p>
+                </a>
+                <a href="{{ route('borrowers.index', ['tracking_status' => 'unreachable']) }}" class="rounded-sm border border-rose-200 bg-rose-50/60 p-3 hover:bg-rose-50">
+                    <p class="text-xs font-medium uppercase tracking-wide text-rose-700">Unreachable</p>
+                    <p class="mt-1 text-2xl font-bold text-rose-700">{{ number_format($trackingCounts['unreachable']) }}</p>
+                    <p class="text-[11px] text-rose-600">Needs escalation</p>
+                </a>
             </div>
         </div>
 

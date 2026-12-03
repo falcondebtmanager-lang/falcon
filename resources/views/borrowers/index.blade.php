@@ -84,6 +84,12 @@
                     <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
+            <select name="tracking_status" class="rounded-sm border border-slate-300 px-3 py-2 text-sm">
+                <option value="">All tracking</option>
+                @foreach ($trackingStatuses as $value => $label)
+                    <option value="{{ $value }}" @selected(request('tracking_status') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
             <select name="aging" class="rounded-sm border border-slate-300 px-3 py-2 text-sm">
                 <option value="">All ageing</option>
                 @foreach (['current' => 'Current', '1-30' => '1–30 days', '31-60' => '31–60 days', '61-90' => '61–90 days', '90+' => '90+ days'] as $value => $label)
@@ -107,7 +113,7 @@
             <option value="due_asc" @selected(request('sort') === 'due_asc')>Due date</option>
         </select>
         <button class="btn-outline">Filter</button>
-        @if (request()->hasAny(['q', 'category', 'status', 'aging', 'client', 'sort']))
+        @if (request()->hasAny(['q', 'category', 'status', 'tracking_status', 'aging', 'client', 'sort']))
             <a href="{{ route('borrowers.index', $archived ? ['archived' => 1] : []) }}" class="px-3 py-2 text-sm text-slate-500 hover:text-slate-700">Reset</a>
         @endif
     </form>
@@ -123,6 +129,7 @@
                         <th class="th text-right">Outstanding</th>
                         @unless ($archived)
                             <th class="th">Status</th>
+                            <th class="th">Tracking</th>
                             <th class="th">Ageing</th>
                             <th class="th">Due</th>
                         @endunless
@@ -153,6 +160,7 @@
                             </td>
                             @unless ($archived)
                                 <td class="td">@include('partials.case-status', ['status' => $case->status])</td>
+                                <td class="td">@include('partials.tracking-status', ['trackingStatus' => $case->tracking_status, 'short' => true])</td>
                                 <td class="td">
                                     @php($risk = $case->riskBand())
                                     <span class="badge {{ $risk['tone'] }}">{{ $risk['label'] }}</span>
@@ -175,7 +183,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $archived ? 5 : 8 }}" class="px-4 py-10 text-center">
+                            <td colspan="{{ $archived ? 5 : 9 }}" class="px-4 py-10 text-center">
                                 @if ($archived)
                                     <p class="text-sm text-slate-500">No archived borrowers.</p>
                                 @else

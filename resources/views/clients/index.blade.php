@@ -41,8 +41,15 @@
                 @forelse ($clients as $client)
                     <tr class="cursor-pointer hover:bg-slate-50" onclick="window.location='{{ route('clients.show', $client) }}'">
                         <td class="px-4 py-3">
-                            <a href="{{ route('clients.show', $client) }}" class="font-medium text-brand-700 hover:text-brand-900">{{ $client->name }}</a>
-                            <div class="text-xs text-slate-500">{{ $client->registration_number }}</div>
+                            <div class="flex items-center gap-3">
+                                @if ($client->logoUrl())
+                                    <img src="{{ $client->logoUrl() }}" alt="{{ $client->name }}" class="h-8 w-8 flex-none rounded-sm border border-slate-200 bg-white object-contain p-0.5">
+                                @endif
+                                <div>
+                                    <a href="{{ route('clients.show', $client) }}" class="font-medium text-brand-700 hover:text-brand-900">{{ $client->name }}</a>
+                                    <div class="text-xs text-slate-500">{{ $client->registration_number }}</div>
+                                </div>
+                            </div>
                         </td>
                         <td class="px-4 py-3 text-slate-600">
                             <div>{{ $client->contact_name }}</div>
