@@ -11,8 +11,8 @@
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="font-medium text-brand-600 hover:text-brand-800">
-                    &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'borrowers' }}
+                <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="font-medium text-brand-600 hover:text-brand-800">
+                    &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'beneficiaries' }}
                 </a>
                 <span>&middot;</span>
                 <a href="{{ route('batches.index') }}" class="font-medium text-slate-600 hover:text-slate-900">Import history</a>
@@ -81,8 +81,8 @@
                 Import completed {{ $batch->confirmed_at?->diffForHumans() }}.
                 Cases created or updated: {{ number_format($batch->accepted_rows) }}.
             </span>
-            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="font-semibold text-emerald-900 underline hover:no-underline">
-                Back to {{ auth()->user()->isFalcon() ? 'cases' : 'borrowers' }} &rarr;
+            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="font-semibold text-emerald-900 underline hover:no-underline">
+                Back to {{ auth()->user()->isFalcon() ? 'cases' : 'beneficiaries' }} &rarr;
             </a>
         </div>
     @endif

@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\BatchStatus;
 use App\Models\BatchStagingRow;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\DebtCase;
 use App\Models\ImportMapping;
 use App\Models\UploadBatch;
@@ -22,8 +22,8 @@ class CsvImportService
      */
     public const FIELDS = [
         'reference' => ['label' => 'Case reference', 'synonyms' => ['reference', 'ref', 'case reference', 'case no', 'case number', 'account', 'account number', 'loan id', 'id']],
-        'debtor_name' => ['label' => 'Debtor name', 'synonyms' => ['debtor name', 'name', 'customer name', 'client name', 'full name', 'borrower']],
-        'borrower_category' => ['label' => 'Borrower category', 'synonyms' => ['category', 'borrower category', 'loan type', 'product', 'segment', 'portfolio']],
+        'debtor_name' => ['label' => 'Debtor name', 'synonyms' => ['debtor name', 'name', 'customer name', 'client name', 'full name', 'beneficiary']],
+        'beneficiary_category' => ['label' => 'Beneficiary category', 'synonyms' => ['category', 'beneficiary category', 'loan type', 'product', 'segment', 'portfolio']],
         'debtor_phone' => ['label' => 'Debtor phone', 'synonyms' => ['phone', 'debtor phone', 'mobile', 'cell', 'contact', 'phone number', 'telephone']],
         'debtor_alt_phone' => ['label' => 'Alternate phone', 'synonyms' => ['alt phone', 'alternate phone', 'other phone', 'phone 2', 'second phone']],
         'debtor_email' => ['label' => 'Debtor email', 'synonyms' => ['email', 'debtor email', 'e-mail', 'email address']],
@@ -304,12 +304,12 @@ class CsvImportService
             }
 
             $categoryId = null;
-            if (! empty($data['borrower_category'])) {
-                $categoryId = BorrowerCategory::query()
+            if (! empty($data['beneficiary_category'])) {
+                $categoryId = BeneficiaryCategory::query()
                     ->where(fn ($query) => $query
                         ->whereNull('client_id')
                         ->orWhere('client_id', $batch->client_id))
-                    ->whereRaw('lower(name) = ?', [mb_strtolower(trim((string) $data['borrower_category']))])
+                    ->whereRaw('lower(name) = ?', [mb_strtolower(trim((string) $data['beneficiary_category']))])
                     ->value('id');
             }
 
@@ -318,7 +318,7 @@ class CsvImportService
                 [
                     'batch_id' => $batch->id,
                     'debtor_name' => (string) $data['debtor_name'],
-                    'borrower_category_id' => $categoryId,
+                    'beneficiary_category_id' => $categoryId,
                     'debtor_phone' => $data['debtor_phone'] ?? null,
                     'debtor_alt_phone' => $data['debtor_alt_phone'] ?? null,
                     'debtor_email' => $data['debtor_email'] ?? null,

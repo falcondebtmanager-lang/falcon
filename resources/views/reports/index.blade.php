@@ -12,7 +12,7 @@
         ]);
         $tabs = [
             'overview' => 'Executive Overview',
-            'tracking' => 'Borrower Tracking',
+            'tracking' => 'Beneficiary Tracking',
             'collections' => 'Collections & Plans',
             'aging' => 'Ageing & Portfolio',
             'operations' => 'Falcon Operations',
@@ -102,7 +102,7 @@
         <div class="card p-4">
             <p class="label">Portfolio owed</p>
             <p class="text-lg font-bold">{{ $currency }} {{ number_format($totalOwed, 2) }}</p>
-            <p class="text-xs text-muted">{{ number_format($totalCases) }} borrowers</p>
+            <p class="text-xs text-muted">{{ number_format($totalCases) }} beneficiaries</p>
         </div>
         <div class="card p-4">
             <p class="label">Recovered (period)</p>
@@ -199,8 +199,8 @@
                         <th class="th">Period</th>
                         <th class="th text-right">Recovered ({{ $currency }})</th>
                         <th class="th text-right">Payments</th>
-                        <th class="th text-right">Borrowers Placed</th>
-                        <th class="th text-right">Borrowers Tracked</th>
+                        <th class="th text-right">Beneficiaries Placed</th>
+                        <th class="th text-right">Beneficiaries Tracked</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
@@ -218,7 +218,7 @@
         </div>
     @endif
 
-    {{-- TAB 2: BORROWER TRACKING --}}
+    {{-- TAB 2: BENEFICIARY TRACKING --}}
     @if ($reportType === 'tracking')
         <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
             <div class="card p-4">
@@ -249,7 +249,7 @@
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">Tracking status breakdown</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Status</th><th class="th text-right">Borrowers</th><th class="th text-right">Share</th><th class="th text-right">Amount Owed</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Status</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Share</th><th class="th text-right">Amount Owed</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($trackingReport['byStatus'] as $row)
                             <tr>
@@ -267,7 +267,7 @@
                 <div class="card overflow-x-auto">
                     <div class="card-header"><h2 class="card-title">By institution</h2></div>
                     <table class="table-base">
-                        <thead class="bg-soft"><tr><th class="th">Institution</th><th class="th text-right">Borrowers</th><th class="th text-right">Amount Owed</th></tr></thead>
+                        <thead class="bg-soft"><tr><th class="th">Institution</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Amount Owed</th></tr></thead>
                         <tbody class="divide-y divide-line">
                             @foreach ($trackingReport['byInstitution'] as $row)
                                 <tr>
@@ -286,7 +286,7 @@
             <div class="mt-6 card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">By graduation year (years overdue)</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Graduation Year</th><th class="th text-right">Years Since Graduation</th><th class="th text-right">Borrowers</th><th class="th text-right">Amount Owed</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Graduation Year</th><th class="th text-right">Years Since Graduation</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Amount Owed</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($trackingReport['byGraduationYear'] as $row)
                             <tr>
@@ -304,7 +304,7 @@
         <div class="mt-6 card overflow-x-auto">
             <div class="card-header"><h2 class="card-title">Tracking updates in selected period</h2></div>
             <table class="table-base">
-                <thead class="bg-soft"><tr><th class="th">Borrower</th><th class="th">Tracking</th><th class="th">Tracing Notes</th><th class="th">Tracked At</th></tr></thead>
+                <thead class="bg-soft"><tr><th class="th">Beneficiary</th><th class="th">Tracking</th><th class="th">Tracing Notes</th><th class="th">Tracked At</th></tr></thead>
                 <tbody class="divide-y divide-line">
                     @forelse ($trackingReport['recentTracked'] as $case)
                         <tr>
@@ -369,7 +369,7 @@
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">Payments ledger (selected period)</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Receipt</th><th class="th">Borrower</th><th class="th">Date</th><th class="th text-right">Amount</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Receipt</th><th class="th">Beneficiary</th><th class="th">Date</th><th class="th text-right">Amount</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @forelse ($recentPayments as $payment)
                             <tr>
@@ -393,7 +393,7 @@
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">Portfolio ageing (open cases)</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Ageing Bucket</th><th class="th text-right">Borrowers</th><th class="th text-right">Exposure</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Ageing Bucket</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Exposure</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($agingReport['buckets'] as $bucket)
                             <tr>
@@ -407,9 +407,9 @@
             </div>
 
             <div class="card overflow-x-auto">
-                <div class="card-header"><h2 class="card-title">By borrower category</h2></div>
+                <div class="card-header"><h2 class="card-title">By beneficiary category</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Category</th><th class="th text-right">Borrowers</th><th class="th text-right">Amount Owed</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Category</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Amount Owed</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($agingReport['byCategory'] as $cat)
                             <tr>
@@ -425,7 +425,7 @@
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">By case status</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Status</th><th class="th text-right">Borrowers</th><th class="th text-right">Amount Owed</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Status</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Amount Owed</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($agingReport['byStatus'] as $row)
                             <tr>
@@ -441,7 +441,7 @@
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">By recovery stage</h2></div>
                 <table class="table-base">
-                    <thead class="bg-soft"><tr><th class="th">Stage</th><th class="th text-right">Borrowers</th><th class="th text-right">Amount Owed</th></tr></thead>
+                    <thead class="bg-soft"><tr><th class="th">Stage</th><th class="th text-right">Beneficiaries</th><th class="th text-right">Amount Owed</th></tr></thead>
                     <tbody class="divide-y divide-line">
                         @foreach ($agingReport['byStage'] as $row)
                             <tr>
@@ -510,7 +510,7 @@
                             <td class="td text-right">{{ $totalCases > 0 ? round($operationsReport['docsNationalId'] / $totalCases * 100, 1) : 0 }}%</td>
                         </tr>
                         <tr>
-                            <td class="td font-medium">Borrower Selfie</td>
+                            <td class="td font-medium">Beneficiary Selfie</td>
                             <td class="td text-right">{{ number_format($operationsReport['docsSelfie']) }}</td>
                             <td class="td text-right">{{ $totalCases > 0 ? round($operationsReport['docsSelfie'] / $totalCases * 100, 1) : 0 }}%</td>
                         </tr>

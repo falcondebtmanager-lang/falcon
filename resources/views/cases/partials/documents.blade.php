@@ -3,7 +3,7 @@
 <section class="card">
     <div class="card-header">
         <div>
-            <h2 class="card-title">Borrower &amp; case documents</h2>
+            <h2 class="card-title">Beneficiary &amp; case documents</h2>
             <p class="text-xs text-muted">IDs, selfies, payslips, proof of address, and supporting recovery files.</p>
         </div>
         <span class="text-xs text-muted">{{ $visibleDocuments->count() }} file(s)</span>

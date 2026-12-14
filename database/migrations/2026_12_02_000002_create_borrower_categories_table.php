@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('borrower_categories', function (Blueprint $t) {
+        Schema::create('beneficiary_categories', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->foreignUuid('client_id')->nullable()->constrained('clients')->cascadeOnDelete();
             $t->string('name');
@@ -27,10 +27,10 @@ return new class extends Migration
         });
 
         Schema::table('debt_cases', function (Blueprint $t) {
-            $t->foreignUuid('borrower_category_id')
+            $t->foreignUuid('beneficiary_category_id')
                 ->nullable()
                 ->after('debtor_name')
-                ->constrained('borrower_categories')
+                ->constrained('beneficiary_categories')
                 ->nullOnDelete();
             $t->softDeletes();
         });
@@ -49,7 +49,7 @@ return new class extends Migration
             ['Other', 'other', 'slate', 'Anything that does not fit another category.'],
         ];
 
-        DB::table('borrower_categories')->insert(array_map(fn (array $category, int $index) => [
+        DB::table('beneficiary_categories')->insert(array_map(fn (array $category, int $index) => [
             'id' => (string) Str::uuid(),
             'client_id' => null,
             'name' => $category[0],
@@ -66,10 +66,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('debt_cases', function (Blueprint $t) {
-            $t->dropConstrainedForeignId('borrower_category_id');
+            $t->dropConstrainedForeignId('beneficiary_category_id');
             $t->dropSoftDeletes();
         });
 
-        Schema::dropIfExists('borrower_categories');
+        Schema::dropIfExists('beneficiary_categories');
     }
 };

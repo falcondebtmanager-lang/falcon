@@ -103,7 +103,7 @@
     <table class="kpis">
         <tr>
             <td>
-                <div class="label">Borrowers</div>
+                <div class="label">Beneficiaries</div>
                 <div class="value">{{ number_format($cases->count()) }}</div>
             </td>
             <td>
@@ -122,15 +122,15 @@
         </tr>
     </table>
 
-    <h2>Borrower cases</h2>
+    <h2>Beneficiary cases</h2>
     @if ($cases->isEmpty())
-        <p class="empty">No borrowers placed for this client.</p>
+        <p class="empty">No beneficiaries placed for this client.</p>
     @else
         <table class="data">
             <thead>
                 <tr>
                     <th>Reference</th>
-                    <th>Borrower</th>
+                    <th>Beneficiary</th>
                     <th>Stage</th>
                     <th>Status</th>
                     <th class="right">Owed</th>

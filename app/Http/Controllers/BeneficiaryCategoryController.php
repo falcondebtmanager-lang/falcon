@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class BorrowerCategoryController extends Controller
+class BeneficiaryCategoryController extends Controller
 {
     public function index(Request $request)
     {
         $user = $request->user();
 
-        $categories = BorrowerCategory::query()
+        $categories = BeneficiaryCategory::query()
             ->availableTo($user->client_id)
             ->withCount('debtCases')
             ->orderByRaw('client_id is null')
@@ -22,9 +22,9 @@ class BorrowerCategoryController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('borrowers.categories', [
+        return view('beneficiaries.categories', [
             'categories' => $categories,
-            'colors' => BorrowerCategory::colors(),
+            'colors' => BeneficiaryCategory::colors(),
             'canManageGlobal' => $user->isFalcon(),
         ]);
     }
@@ -37,13 +37,13 @@ class BorrowerCategoryController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', $this->uniqueNameRule($clientId)],
-            'color' => ['required', Rule::in(BorrowerCategory::colors())],
+            'color' => ['required', Rule::in(BeneficiaryCategory::colors())],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
         ]);
 
-        $category = BorrowerCategory::create([
+        $category = BeneficiaryCategory::create([
             'client_id' => $clientId,
             'name' => $data['name'],
             'slug' => $this->uniqueSlug($data['name'], $clientId),
@@ -53,12 +53,12 @@ class BorrowerCategoryController extends Controller
             'sort_order' => $data['sort_order'] ?? 0,
         ]);
 
-        $audit->log('borrower_category.created', $category, ['category_id' => $category->id, 'client_id' => $clientId]);
+        $audit->log('beneficiary_category.created', $category, ['category_id' => $category->id, 'client_id' => $clientId]);
 
-        return back()->with('status', 'Borrower category created.');
+        return back()->with('status', 'Beneficiary category created.');
     }
 
-    public function update(Request $request, BorrowerCategory $category, AuditLogger $audit)
+    public function update(Request $request, BeneficiaryCategory $category, AuditLogger $audit)
     {
         $this->authorizeCategory($request->user(), $category);
 
@@ -66,7 +66,7 @@ class BorrowerCategoryController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', $this->uniqueNameRule($clientId, $category->id)],
-            'color' => ['required', Rule::in(BorrowerCategory::colors())],
+            'color' => ['required', Rule::in(BeneficiaryCategory::colors())],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -81,30 +81,30 @@ class BorrowerCategoryController extends Controller
             'sort_order' => $data['sort_order'] ?? 0,
         ]);
 
-        $audit->log('borrower_category.updated', $category, ['category_id' => $category->id, 'client_id' => $clientId]);
+        $audit->log('beneficiary_category.updated', $category, ['category_id' => $category->id, 'client_id' => $clientId]);
 
-        return back()->with('status', 'Borrower category updated.');
+        return back()->with('status', 'Beneficiary category updated.');
     }
 
-    public function destroy(Request $request, BorrowerCategory $category, AuditLogger $audit)
+    public function destroy(Request $request, BeneficiaryCategory $category, AuditLogger $audit)
     {
         $this->authorizeCategory($request->user(), $category);
 
         if ($category->debtCases()->withTrashed()->exists()) {
             return back()->withErrors([
-                'category' => 'This category is still assigned to borrowers. Reassign them before deleting it.',
+                'category' => 'This category is still assigned to beneficiaries. Reassign them before deleting it.',
             ]);
         }
 
         $categoryId = $category->id;
         $category->delete();
 
-        $audit->log('borrower_category.deleted', null, ['category_id' => $categoryId, 'client_id' => $category->client_id]);
+        $audit->log('beneficiary_category.deleted', null, ['category_id' => $categoryId, 'client_id' => $category->client_id]);
 
-        return back()->with('status', 'Borrower category deleted.');
+        return back()->with('status', 'Beneficiary category deleted.');
     }
 
-    private function authorizeCategory($user, BorrowerCategory $category): void
+    private function authorizeCategory($user, BeneficiaryCategory $category): void
     {
         if ($user->isFalcon()) {
             return;
@@ -115,7 +115,7 @@ class BorrowerCategoryController extends Controller
 
     private function uniqueNameRule(?string $clientId, ?string $ignoreId = null)
     {
-        return Rule::unique('borrower_categories', 'name')
+        return Rule::unique('beneficiary_categories', 'name')
             ->where(fn ($query) => $clientId === null ? $query->whereNull('client_id') : $query->where('client_id', $clientId))
             ->ignore($ignoreId);
     }
@@ -126,7 +126,7 @@ class BorrowerCategoryController extends Controller
         $slug = $base;
         $suffix = 2;
 
-        while (BorrowerCategory::query()
+        while (BeneficiaryCategory::query()
             ->where('slug', $slug)
             ->when($clientId === null, fn ($query) => $query->whereNull('client_id'), fn ($query) => $query->where('client_id', $clientId))
             ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))

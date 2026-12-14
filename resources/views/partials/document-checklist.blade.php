@@ -6,7 +6,7 @@
 
 <div class="border-b border-line bg-soft/60 px-4 py-3">
     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">Borrower document checklist</span>
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">Beneficiary document checklist</span>
         <span class="text-xs font-semibold {{ $collectedCount === count($checklistTypes) ? 'text-emerald-700' : 'text-muted' }}">
             {{ $collectedCount }} / {{ count($checklistTypes) }} core documents collected
         </span>

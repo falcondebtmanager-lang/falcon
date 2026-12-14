@@ -47,9 +47,9 @@ class DebtCase extends Model
         return $this->belongsTo(UploadBatch::class, 'batch_id');
     }
 
-    public function borrowerCategory(): BelongsTo
+    public function beneficiaryCategory(): BelongsTo
     {
-        return $this->belongsTo(BorrowerCategory::class, 'borrower_category_id');
+        return $this->belongsTo(BeneficiaryCategory::class, 'beneficiary_category_id');
     }
 
     public function assignee(): BelongsTo

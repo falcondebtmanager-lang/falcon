@@ -113,7 +113,7 @@ function init() {
             data: {
                 labels: data.tracking.labels,
                 datasets: [{
-                    label: 'Borrowers',
+                    label: 'Beneficiaries',
                     data: data.tracking.values,
                     backgroundColor: ['#93a6e2', '#3fb4c0', '#2f4496', '#ffc20e', '#10b981'],
                     borderRadius: 4,
@@ -143,7 +143,7 @@ function init() {
             data: {
                 labels: data.stage.labels,
                 datasets: [{
-                    label: 'Borrowers',
+                    label: 'Beneficiaries',
                     data: data.stage.values,
                     backgroundColor: ['#3fb4c0', '#f43f5e', '#ffc20e', '#64748b'],
                     borderRadius: 4,

@@ -25,8 +25,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', fn (User $user) => $user->hasPermission('users.manage'));
         Gate::define('view-audit', fn (User $user) => $user->hasPermission('audit.view'));
         Gate::define('upload', fn (User $user) => $user->canUpload());
-        Gate::define('view-borrowers', fn (User $user) => true);
-        Gate::define('manage-borrowers', fn (User $user) => $user->canUpload());
+        Gate::define('view-beneficiaries', fn (User $user) => true);
+        Gate::define('manage-beneficiaries', fn (User $user) => $user->canUpload());
         Gate::define('act-on-cases', fn (User $user) => $user->hasPermission('cases.act'));
         Gate::define('record-payments', fn (User $user) => $user->hasPermission('finance.manage'));
         Gate::define('view-finance', fn (User $user) => $user->hasPermission('finance.view') || $user->hasPermission('finance.manage'));

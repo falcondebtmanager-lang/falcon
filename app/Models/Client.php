@@ -36,9 +36,9 @@ class Client extends Model
         return $this->hasMany(DebtCase::class);
     }
 
-    public function borrowerCategories(): HasMany
+    public function beneficiaryCategories(): HasMany
     {
-        return $this->hasMany(BorrowerCategory::class);
+        return $this->hasMany(BeneficiaryCategory::class);
     }
 
     public function uploadBatches(): HasMany

@@ -32,7 +32,7 @@
             <a href="{{ route('reports.client', $client) }}" class="btn-outline">Statement</a>
             <a href="{{ route('reports.client.pdf', $client) }}" class="btn-outline">Download PDF</a>
             @can('upload')
-                <a href="{{ route('batches.create') }}" class="btn-outline">Upload borrowers</a>
+                <a href="{{ route('batches.create') }}" class="btn-outline">Upload beneficiaries</a>
             @endcan
             <a href="{{ route('clients.edit', $client) }}" class="btn-outline">Edit client</a>
         </div>
@@ -40,9 +40,9 @@
 
     @if ($totalCases === 0)
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-gold bg-gold-soft px-4 py-3 text-sm text-brand-900">
-            <span>No borrowers have been placed for this client yet. Upload a file to start tracking their portfolio.</span>
+            <span>No beneficiaries have been placed for this client yet. Upload a file to start tracking their portfolio.</span>
             @can('upload')
-                <a href="{{ route('batches.create') }}" class="btn-gold btn-sm">Upload borrowers</a>
+                <a href="{{ route('batches.create') }}" class="btn-gold btn-sm">Upload beneficiaries</a>
             @endcan
         </div>
     @endif
@@ -50,19 +50,19 @@
     {{-- Primary KPIs --}}
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div class="rounded-sm border border-slate-200 bg-white p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Total borrowers</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Total beneficiaries</p>
             <p class="mt-1 text-2xl font-bold">{{ number_format($totalCases) }}</p>
             <p class="text-xs text-slate-400">{{ number_format($openCases) }} open &middot; {{ number_format($totalCases - $openCases) }} closed</p>
         </div>
         <div class="rounded-sm border border-slate-200 bg-white p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tracked borrowers</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tracked beneficiaries</p>
             <p class="mt-1 text-2xl font-bold text-brand-700">{{ number_format($tracked) }}</p>
             <p class="text-xs text-slate-400">{{ $trackedRate }}% of the portfolio engaged</p>
         </div>
         <div class="rounded-sm border border-slate-200 bg-white p-4">
             <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Amount placed</p>
             <p class="mt-1 text-2xl font-bold">{{ $currency }} {{ number_format($owed, 2) }}</p>
-            <p class="text-xs text-slate-400">Across all uploaded borrowers</p>
+            <p class="text-xs text-slate-400">Across all uploaded beneficiaries</p>
         </div>
         <div class="rounded-sm border border-slate-200 bg-white p-4">
             <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Recovered</p>
@@ -95,12 +95,12 @@
         </div>
     </div>
 
-    {{-- Borrower tracking spotlight --}}
+    {{-- Beneficiary tracking spotlight --}}
     <div class="mb-6 card p-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="card-title">Borrower tracking</h2>
-                <p class="text-xs text-muted">How many of this client's borrowers Falcon has been able to locate and engage.</p>
+                <h2 class="card-title">Beneficiary tracking</h2>
+                <p class="text-xs text-muted">How many of this client's beneficiaries Falcon has been able to locate and engage.</p>
             </div>
             <span class="badge bg-brand-100 text-brand-800">{{ $trackedRate }}% tracked</span>
         </div>
@@ -109,7 +109,7 @@
             <div class="space-y-4">
                 <div>
                     <div class="mb-1 flex items-center justify-between text-sm">
-                        <span class="font-medium text-slate-700">Tracked borrowers</span>
+                        <span class="font-medium text-slate-700">Tracked beneficiaries</span>
                         <span class="text-slate-500">{{ number_format($tracked) }} / {{ number_format($totalCases) }}</span>
                     </div>
                     <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -183,7 +183,7 @@
             <div class="card-header">
                 <div>
                     <h2 class="card-title">Portfolio by status</h2>
-                    <p class="text-xs text-muted">Current borrower lifecycle</p>
+                    <p class="text-xs text-muted">Current beneficiary lifecycle</p>
                 </div>
             </div>
             <div class="p-4">
@@ -197,8 +197,8 @@
         <div class="card">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">Borrower tracking pipeline</h2>
-                    <p class="text-xs text-muted">Placed, tracked, contacted and resolved borrowers</p>
+                    <h2 class="card-title">Beneficiary tracking pipeline</h2>
+                    <p class="text-xs text-muted">Placed, tracked, contacted and resolved beneficiaries</p>
                 </div>
             </div>
             <div class="p-4">
@@ -209,7 +209,7 @@
         <div class="card">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">Borrowers by stage</h2>
+                    <h2 class="card-title">Beneficiaries by stage</h2>
                     <p class="text-xs text-muted">Soft, legal, hard and closed stages</p>
                 </div>
             </div>
@@ -260,7 +260,7 @@
                 <thead class="bg-slate-50">
                     <tr>
                         <th class="th">Collector</th>
-                        <th class="th text-right">Borrowers</th>
+                        <th class="th text-right">Beneficiaries</th>
                         <th class="th text-right">Resolved</th>
                         <th class="th text-right">Owed</th>
                         <th class="th text-right">Recovered</th>
@@ -271,7 +271,7 @@
                     @forelse ($collectors as $collector)
                         <tr class="hover:bg-slate-50">
                             <td class="td font-medium text-slate-800">{{ $collector['name'] }}</td>
-                            <td class="td text-right">{{ number_format($collector['borrowers']) }}</td>
+                            <td class="td text-right">{{ number_format($collector['beneficiaries']) }}</td>
                             <td class="td text-right">{{ number_format($collector['resolved']) }}</td>
                             <td class="td text-right">{{ $currency }} {{ number_format($collector['owed'], 2) }}</td>
                             <td class="td text-right text-emerald-700">{{ $currency }} {{ number_format($collector['recovered'], 2) }}</td>
@@ -285,7 +285,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">No borrowers assigned yet.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">No beneficiaries assigned yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -316,17 +316,17 @@
         </div>
     </div>
 
-    {{-- Recent borrowers --}}
+    {{-- Recent beneficiaries --}}
     <div class="mb-6 card">
         <div class="card-header">
-            <h2 class="card-title">Recent borrowers</h2>
+            <h2 class="card-title">Recent beneficiaries</h2>
             <a href="{{ route('cases.index', ['client' => $client->id]) }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all cases</a>
         </div>
         <div class="overflow-x-auto">
             <table class="table-base">
                 <thead class="bg-slate-50">
                     <tr>
-                        <th class="th">Borrower</th>
+                        <th class="th">Beneficiary</th>
                         <th class="th">Stage</th>
                         <th class="th">Status</th>
                         <th class="th text-right">Owed</th>
@@ -360,7 +360,7 @@
                             <td class="td text-xs text-slate-500">{{ $case->assignee?->name ?? 'Unassigned' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">No borrowers placed yet.</td></tr>
+                        <tr><td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">No beneficiaries placed yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -408,7 +408,7 @@
                     <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                         <div class="h-2 rounded-full bg-emerald-500" style="width: {{ $dataCompleteness }}%"></div>
                     </div>
-                    <p class="mt-1 text-xs text-slate-500">Borrowers with a phone number on file.</p>
+                    <p class="mt-1 text-xs text-slate-500">Beneficiaries with a phone number on file.</p>
                 </div>
                 <dl class="space-y-2 text-sm">
                     <div class="flex items-center justify-between">

@@ -7,8 +7,8 @@ use App\Http\Controllers\Auth\InvitationAcceptanceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
-use App\Http\Controllers\BorrowerCategoryController;
-use App\Http\Controllers\BorrowerController;
+use App\Http\Controllers\BeneficiaryCategoryController;
+use App\Http\Controllers\BeneficiaryController;
 use App\Http\Controllers\BulkCaseController;
 use App\Http\Controllers\CaseWorkspaceController;
 use App\Http\Controllers\ClientController;
@@ -64,25 +64,25 @@ Route::middleware('auth')->group(function () {
         Route::patch('/cases/{case}/tracking', [DebtCaseController::class, 'updateTracking'])->middleware('can:act-on-cases')->name('cases.tracking.update');
         Route::post('/cases/{case}/events', [DebtCaseController::class, 'storeEvent'])->name('cases.events.store');
 
-        Route::middleware('can:view-borrowers')->group(function () {
-            Route::get('/borrowers/export', [BorrowerController::class, 'export'])->name('borrowers.export');
-            Route::get('/borrowers/categories', [BorrowerCategoryController::class, 'index'])->name('borrowers.categories.index');
-            Route::get('/borrowers', [BorrowerController::class, 'index'])->name('borrowers.index');
-            Route::get('/borrowers/create', [BorrowerController::class, 'create'])->middleware('can:manage-borrowers')->name('borrowers.create');
-            Route::post('/borrowers', [BorrowerController::class, 'store'])->middleware('can:manage-borrowers')->name('borrowers.store');
-            Route::get('/borrowers/{case}', [BorrowerController::class, 'show'])->name('borrowers.show');
-            Route::get('/borrowers/{case}/edit', [BorrowerController::class, 'edit'])->middleware('can:manage-borrowers')->name('borrowers.edit');
-            Route::patch('/borrowers/{case}', [BorrowerController::class, 'update'])->middleware('can:manage-borrowers')->name('borrowers.update');
-            Route::delete('/borrowers/{case}', [BorrowerController::class, 'destroy'])->middleware('can:manage-borrowers')->name('borrowers.destroy');
-            Route::post('/borrowers/{case}/notes', [BorrowerController::class, 'storeNote'])->middleware('can:manage-borrowers')->name('borrowers.notes.store');
-            Route::get('/borrowers/{case}/statement', [BorrowerController::class, 'statement'])->name('borrowers.statement');
-            Route::post('/borrowers/{id}/restore', [BorrowerController::class, 'restore'])->middleware('can:manage-borrowers')->name('borrowers.restore');
+        Route::middleware('can:view-beneficiaries')->group(function () {
+            Route::get('/beneficiaries/export', [BeneficiaryController::class, 'export'])->name('beneficiaries.export');
+            Route::get('/beneficiaries/categories', [BeneficiaryCategoryController::class, 'index'])->name('beneficiaries.categories.index');
+            Route::get('/beneficiaries', [BeneficiaryController::class, 'index'])->name('beneficiaries.index');
+            Route::get('/beneficiaries/create', [BeneficiaryController::class, 'create'])->middleware('can:manage-beneficiaries')->name('beneficiaries.create');
+            Route::post('/beneficiaries', [BeneficiaryController::class, 'store'])->middleware('can:manage-beneficiaries')->name('beneficiaries.store');
+            Route::get('/beneficiaries/{case}', [BeneficiaryController::class, 'show'])->name('beneficiaries.show');
+            Route::get('/beneficiaries/{case}/edit', [BeneficiaryController::class, 'edit'])->middleware('can:manage-beneficiaries')->name('beneficiaries.edit');
+            Route::patch('/beneficiaries/{case}', [BeneficiaryController::class, 'update'])->middleware('can:manage-beneficiaries')->name('beneficiaries.update');
+            Route::delete('/beneficiaries/{case}', [BeneficiaryController::class, 'destroy'])->middleware('can:manage-beneficiaries')->name('beneficiaries.destroy');
+            Route::post('/beneficiaries/{case}/notes', [BeneficiaryController::class, 'storeNote'])->middleware('can:manage-beneficiaries')->name('beneficiaries.notes.store');
+            Route::get('/beneficiaries/{case}/statement', [BeneficiaryController::class, 'statement'])->name('beneficiaries.statement');
+            Route::post('/beneficiaries/{id}/restore', [BeneficiaryController::class, 'restore'])->middleware('can:manage-beneficiaries')->name('beneficiaries.restore');
         });
 
-        Route::middleware('can:manage-borrowers')->group(function () {
-            Route::post('/borrowers/categories', [BorrowerCategoryController::class, 'store'])->name('borrowers.categories.store');
-            Route::patch('/borrowers/categories/{category}', [BorrowerCategoryController::class, 'update'])->name('borrowers.categories.update');
-            Route::delete('/borrowers/categories/{category}', [BorrowerCategoryController::class, 'destroy'])->name('borrowers.categories.destroy');
+        Route::middleware('can:manage-beneficiaries')->group(function () {
+            Route::post('/beneficiaries/categories', [BeneficiaryCategoryController::class, 'store'])->name('beneficiaries.categories.store');
+            Route::patch('/beneficiaries/categories/{category}', [BeneficiaryCategoryController::class, 'update'])->name('beneficiaries.categories.update');
+            Route::delete('/beneficiaries/categories/{category}', [BeneficiaryCategoryController::class, 'destroy'])->name('beneficiaries.categories.destroy');
         });
 
         Route::post('/cases/{case}/payments', [CaseWorkspaceController::class, 'storePayment'])->middleware('can:record-payments')->name('cases.payments.store');

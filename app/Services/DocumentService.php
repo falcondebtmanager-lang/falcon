@@ -26,7 +26,7 @@ class DocumentService
     }
 
     /**
-     * Store a borrower/case document on the active storage disk (e.g. Cloudflare R2 in production).
+     * Store a beneficiary/case document on the active storage disk (e.g. Cloudflare R2 in production).
      */
     public function store(
         DebtCase $case,

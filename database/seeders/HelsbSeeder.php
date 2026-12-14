@@ -7,7 +7,7 @@ use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
 use App\Enums\Role;
 use App\Enums\TrackingStatus;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Document;
@@ -67,7 +67,7 @@ class HelsbSeeder extends Seeder
             ],
         );
 
-        $studentLoanCategory = BorrowerCategory::query()
+        $studentLoanCategory = BeneficiaryCategory::query()
             ->where('slug', 'student-loan')
             ->first();
 
@@ -76,16 +76,16 @@ class HelsbSeeder extends Seeder
             ->first();
 
         if (! $client->debtCases()->withTrashed()->exists()) {
-            $this->seedBorrowers($client, $owner, $falconTracker, $studentLoanCategory);
+            $this->seedBeneficiaries($client, $owner, $falconTracker, $studentLoanCategory);
         }
 
         $this->seedDocuments($client, $owner);
     }
 
-    private function seedBorrowers(Client $client, User $owner, ?User $falconTracker, ?BorrowerCategory $studentLoanCategory): void
+    private function seedBeneficiaries(Client $client, User $owner, ?User $falconTracker, ?BeneficiaryCategory $studentLoanCategory): void
     {
         // [name, sex, nrc, phone, email, address, institution, gradYear, amount, yearsOverdue, status, stage, trackingStatus, trackingNotes]
-        $borrowers = [
+        $beneficiaries = [
             ['Mutale Mwamba', 'M', '241893/10/1', '+260 977 312 401', 'mutale.mwamba@example.zm', 'Plot 45, Kabulonga, Lusaka', 'University of Zambia (UNZA)', 2018, 68500.00, 7, CaseStatus::PartialPayment, CaseStage::Soft, TrackingStatus::Found, 'Located working as Civil Engineer at RDA Lusaka. Confirmed active payroll and started monthly installments.'],
             ['Chileshe Bwalya', 'F', '318402/67/1', '+260 966 418 202', 'chileshe.bwalya@example.zm', 'Plot 19, Riverside, Kitwe', 'Copperbelt University (CBU)', 2017, 84200.00, 8, CaseStatus::PromiseToPay, CaseStage::Soft, TrackingStatus::Found, 'Traced to Mopani Copper Mines HR office in Kitwe. Signed repayment commitment starting this month.'],
             ['Thandiwe Lungu', 'F', '194520/51/1', '+260 955 229 103', 'thandiwe.lungu@example.zm', 'House 12, Kansenshi, Ndola', 'Levy Mwanawasa Medical University (LMMU)', 2019, 92000.00, 6, CaseStatus::Contacted, CaseStage::Soft, TrackingStatus::Found, 'Located at Ndola Teaching Hospital (Ministry of Health). Verified NRC and phone contact.'],
@@ -97,7 +97,7 @@ class HelsbSeeder extends Seeder
             ['Lombe Chanda', 'F', '351290/10/1', '+260 977 159 809', 'lombe.chanda@example.zm', 'Plot 64, Chelstone, Lusaka', 'Chalimbana University (CHAU)', 2022, 36800.00, 3, CaseStatus::Assigned, CaseStage::Soft, TrackingStatus::InProgress, 'Field agent scheduled visit to Chelstone residence after unanswered calls.'],
             ['Mwewa Katongo', 'M', '264780/21/1', '+260 955 260 910', 'mwewa.katongo@example.zm', 'Plot 15, Chambeshi, Kasama', 'Kapasa Makasa University (KMU)', 2020, 44900.00, 5, CaseStatus::New, CaseStage::Soft, TrackingStatus::Pending, 'Awaiting initial tracer assignment from HELSB 2020 cohort batch.'],
             ['Bupe Musonda', 'F', '297315/67/1', '+260 966 371 011', 'bupe.musonda@example.zm', 'Plot 9, Parklands, Kitwe', 'Mukuba University (MKU)', 2019, 51300.00, 6, CaseStatus::PartialPayment, CaseStage::Soft, TrackingStatus::Found, 'Located teaching at Kitwe Boys Secondary School; ZMW 8,500 recovered so far.'],
-            ['Chilufya Chibwe', 'M', '312640/51/1', '+260 977 482 112', 'chilufya.chibwe@example.zm', 'Plot 41, Northrise, Ndola', 'Copperbelt University (CBU)', 2018, 79500.00, 7, CaseStatus::Contacted, CaseStage::Hard, TrackingStatus::InProgress, 'Spoke with guarantor; borrower reportedly relocated to Solwezi for mine contracting work.'],
+            ['Chilufya Chibwe', 'M', '312640/51/1', '+260 977 482 112', 'chilufya.chibwe@example.zm', 'Plot 41, Northrise, Ndola', 'Copperbelt University (CBU)', 2018, 79500.00, 7, CaseStatus::Contacted, CaseStage::Hard, TrackingStatus::InProgress, 'Spoke with guarantor; beneficiary reportedly relocated to Solwezi for mine contracting work.'],
             ['Dalitso Zulu', 'M', '340918/10/1', '+260 966 593 213', 'dalitso.zulu@example.zm', 'Plot 103, Rhodes Park, Lusaka', 'University of Zambia (UNZA)', 2021, 61000.00, 4, CaseStatus::Paid, CaseStage::Closed, TrackingStatus::Found, 'Located and settled full loan balance via bank transfer.'],
             ['Nchimunya Mwanza', 'F', '283405/71/1', '+260 955 604 314', 'nchimunya.mwanza@example.zm', 'Plot 27, Highlands, Livingstone', 'Mulungushi University (MU)', 2020, 47800.00, 5, CaseStatus::New, CaseStage::Soft, TrackingStatus::Pending, 'Newly placed from HELSB arrears register; pending first trace.'],
             ['Mapalo Kalaba', 'F', '365120/10/1', '+260 977 715 415', 'mapalo.kalaba@example.zm', 'Plot 18, Olympia, Lusaka', 'University of Zambia (UNZA)', 2023, 39400.00, 2, CaseStatus::Assigned, CaseStage::Soft, TrackingStatus::InProgress, 'Grace period ended; tracing current employer via PACRA and ZRA TPIN cross-check.'],
@@ -105,7 +105,7 @@ class HelsbSeeder extends Seeder
             ['Tinashe Mumba', 'M', '327590/81/1', '+260 955 937 617', 'tinashe.mumba@example.zm', 'Plot 33, Kyawama, Solwezi', 'Copperbelt University (CBU)', 2019, 88400.00, 6, CaseStatus::PromiseToPay, CaseStage::Soft, TrackingStatus::InProgress, 'Contacted by phone; promised to submit employer details from Kansanshi Mine this week.'],
             ['Kasongo Chilinda', 'M', '271034/41/1', '+260 977 048 718', 'kasongo.chilinda@example.zm', 'Plot 22, Luangwa, Kabwe', 'Mulungushi University (MU)', 2017, 73100.00, 8, CaseStatus::New, CaseStage::Hard, TrackingStatus::Pending, '2017 graduate with zero repayments; queued for priority field trace.'],
             ['Sampa Mwila', 'F', '349812/51/1', '+260 966 159 819', 'sampa.mwila@example.zm', 'Plot 71, Itawa, Ndola', 'Levy Mwanawasa Medical University (LMMU)', 2022, 52600.00, 3, CaseStatus::New, CaseStage::Soft, TrackingStatus::Pending, 'Recently referred by HELSB recoveries; awaiting initial verification.'],
-            ['Lubuto Sichone', 'M', '238670/10/1', '+260 955 260 920', 'lubuto.sichone@example.zm', 'Plot 14, Ibex Hill, Lusaka', 'University of Zambia (UNZA)', 2018, 69900.00, 7, CaseStatus::Contacted, CaseStage::Hard, TrackingStatus::Unreachable, 'Visited Ibex Hill plot; tenant confirmed borrower moved abroad in 2023.'],
+            ['Lubuto Sichone', 'M', '238670/10/1', '+260 955 260 920', 'lubuto.sichone@example.zm', 'Plot 14, Ibex Hill, Lusaka', 'University of Zambia (UNZA)', 2018, 69900.00, 7, CaseStatus::Contacted, CaseStage::Hard, TrackingStatus::Unreachable, 'Visited Ibex Hill plot; tenant confirmed beneficiary moved abroad in 2023.'],
         ];
 
         $paymentsMap = [
@@ -114,7 +114,7 @@ class HelsbSeeder extends Seeder
             12 => ['amount' => 61000.00, 'method' => 'bank_transfer'],
         ];
 
-        foreach ($borrowers as $index => $row) {
+        foreach ($beneficiaries as $index => $row) {
             [$name, $sex, $nrc, $phone, $email, $address, $institution, $gradYear, $amount, $yearsOverdue, $status, $stage, $trackingStatus, $trackingNotes] = $row;
 
             $dueDate = now()->subYears($yearsOverdue)->startOfMonth()->toDateString();
@@ -124,7 +124,7 @@ class HelsbSeeder extends Seeder
                 'client_id' => $client->id,
                 'reference' => 'HELSB-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
                 'debtor_name' => $name,
-                'borrower_category_id' => $studentLoanCategory?->id,
+                'beneficiary_category_id' => $studentLoanCategory?->id,
                 'graduation_year' => $gradYear,
                 'institution' => $institution,
                 'debtor_phone' => $phone,
@@ -150,8 +150,8 @@ class HelsbSeeder extends Seeder
             ]);
 
             $case->events()->create([
-                'type' => 'borrower_added',
-                'description' => "HELSB student loan borrower ({$institution}, graduated {$gradYear}) placed for recovery.",
+                'type' => 'beneficiary_added',
+                'description' => "HELSB student loan beneficiary ({$institution}, graduated {$gradYear}) placed for recovery.",
                 'is_internal' => false,
                 'created_by' => $owner->id,
             ]);
@@ -244,11 +244,11 @@ class HelsbSeeder extends Seeder
                     uploaderId: $owner->id,
                     disk: $disk,
                     category: DocumentCategory::Selfie,
-                    title: 'Borrower Selfie',
+                    title: 'Beneficiary Selfie',
                     filename: $slug.'-selfie.'.$portrait['ext'],
                     mime: $portrait['mime'],
                     contents: $portrait['bytes'],
-                    notes: 'HELSB borrower KYC verification selfie.',
+                    notes: 'HELSB beneficiary KYC verification selfie.',
                 );
             }
 
@@ -274,7 +274,7 @@ class HelsbSeeder extends Seeder
             }
 
             if (! in_array(DocumentCategory::Agreement->value, $existing, true)) {
-                $pdfBytes = Pdf::loadView('seeders.borrower-document-pdf', [
+                $pdfBytes = Pdf::loadView('seeders.beneficiary-document-pdf', [
                     'client' => $client,
                     'case' => $case,
                     'type' => 'agreement',

@@ -18,7 +18,7 @@
 
     <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <a href="{{ route('cases.index', request()->except('tracking_status', 'page')) }}" class="rounded-sm border border-slate-200 bg-white p-3 hover:bg-slate-50">
-            <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500">Total borrowers</p>
+            <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500">Total beneficiaries</p>
             <p class="mt-1 text-xl font-bold text-slate-800">{{ number_format($trackingCounts['total']) }}</p>
         </a>
         <div class="rounded-sm border border-slate-200 bg-white p-3">

@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Document;
@@ -20,9 +20,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-class DemoBorrowerSeeder extends Seeder
+class DemoBeneficiarySeeder extends Seeder
 {
-    /** Curated online portrait paths from randomuser.me for realistic demo borrower selfies. */
+    /** Curated online portrait paths from randomuser.me for realistic demo beneficiary selfies. */
     private const PORTRAIT_SLOTS = [
         'women/44.jpg',
         'women/68.jpg',
@@ -39,8 +39,8 @@ class DemoBorrowerSeeder extends Seeder
     ];
 
     /**
-     * Seed a realistic borrower portfolio and borrower KYC documents for demos.
-     * Safe to run more than once: existing borrowers keep their data and only
+     * Seed a realistic beneficiary portfolio and beneficiary KYC documents for demos.
+     * Safe to run more than once: existing beneficiaries keep their data and only
      * missing core documents are added idempotently.
      */
     public function run(): void
@@ -49,7 +49,7 @@ class DemoBorrowerSeeder extends Seeder
             return;
         }
 
-        $categories = BorrowerCategory::query()
+        $categories = BeneficiaryCategory::query()
             ->whereNull('client_id')
             ->pluck('id', 'slug');
 
@@ -66,7 +66,7 @@ class DemoBorrowerSeeder extends Seeder
     private function seedClient(Client $client, array $categories): void
     {
         $ownerId = $client->users()->where('role', 'client_owner')->value('id');
-        $borrowers = [
+        $beneficiaries = [
             ['Chanda Mwale', 'civil-servant', 18500, -15, CaseStatus::Contacted, CaseStage::Soft, '0977 100 101', 'chanda.mwale@example.test'],
             ['Grace Banda', 'student-loan', 9200, -75, CaseStatus::LegalAction, CaseStage::Legal, '0966 200 202', 'grace.banda@example.test'],
             ['Mwila Enterprises Ltd', 'business-loan', 64000, -40, CaseStatus::PartialPayment, CaseStage::Soft, '0955 300 303', 'accounts@mwila.example.test'],
@@ -85,12 +85,12 @@ class DemoBorrowerSeeder extends Seeder
             1 => ['amount' => 2000, 'method' => 'cash'],
         ];
 
-        foreach ($borrowers as $index => [$name, $categorySlug, $amount, $dueInDays, $status, $stage, $phone, $email]) {
+        foreach ($beneficiaries as $index => [$name, $categorySlug, $amount, $dueInDays, $status, $stage, $phone, $email]) {
             $case = DebtCase::create([
                 'client_id' => $client->id,
                 'reference' => 'BRW-DEMO-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
                 'debtor_name' => $name,
-                'borrower_category_id' => $categories[$categorySlug] ?? null,
+                'beneficiary_category_id' => $categories[$categorySlug] ?? null,
                 'debtor_phone' => $phone,
                 'debtor_email' => $email,
                 'debtor_national_id' => 'NRC-'.strtoupper(Str::random(8)),
@@ -108,8 +108,8 @@ class DemoBorrowerSeeder extends Seeder
             ]);
 
             $case->events()->create([
-                'type' => 'borrower_added',
-                'description' => 'Borrower was added to the portfolio.',
+                'type' => 'beneficiary_added',
+                'description' => 'Beneficiary was added to the portfolio.',
                 'is_internal' => false,
                 'created_by' => $ownerId,
             ]);
@@ -165,7 +165,7 @@ class DemoBorrowerSeeder extends Seeder
         $disk = app(DocumentService::class)->activeDisk();
 
         if ($disk === 'r2' && empty(config('filesystems.disks.r2.bucket'))) {
-            $this->command?->warn('Skipping borrower demo documents: R2_BUCKET is not configured.');
+            $this->command?->warn('Skipping beneficiary demo documents: R2_BUCKET is not configured.');
 
             return;
         }
@@ -198,11 +198,11 @@ class DemoBorrowerSeeder extends Seeder
                     uploaderId: $uploaderId,
                     disk: $disk,
                     category: DocumentCategory::Selfie,
-                    title: 'Borrower Selfie',
+                    title: 'Beneficiary Selfie',
                     filename: $slug.'-selfie.'.$portrait['ext'],
                     mime: $portrait['mime'],
                     contents: $portrait['bytes'],
-                    notes: 'Borrower KYC verification selfie.',
+                    notes: 'Beneficiary KYC verification selfie.',
                 );
             }
 
@@ -373,7 +373,7 @@ class DemoBorrowerSeeder extends Seeder
         string $title,
         ?string $photoDataUri = null,
     ): string {
-        return Pdf::loadView('seeders.borrower-document-pdf', [
+        return Pdf::loadView('seeders.beneficiary-document-pdf', [
             'client' => $client,
             'case' => $case,
             'type' => $type,

@@ -6,8 +6,8 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="font-medium text-brand-600 hover:text-brand-800">
-                    &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'borrowers' }}
+                <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="font-medium text-brand-600 hover:text-brand-800">
+                    &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'beneficiaries' }}
                 </a>
                 <span>&middot;</span>
                 <a href="{{ route('batches.show', $batch) }}" class="font-medium text-slate-600 hover:text-slate-900">Batch</a>

@@ -17,7 +17,7 @@ class HelsbTrackingTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_helsb_seeder_creates_client_account_logo_and_20_student_loan_borrowers(): void
+    public function test_helsb_seeder_creates_client_account_logo_and_20_student_loan_beneficiaries(): void
     {
         Storage::fake('local');
         config(['filesystems.default' => 'local']);
@@ -45,11 +45,11 @@ class HelsbTrackingTest extends TestCase
 
         $cases = DebtCase::withoutGlobalScopes()
             ->where('client_id', $client->id)
-            ->with('borrowerCategory')
+            ->with('beneficiaryCategory')
             ->get();
 
         $this->assertCount(20, $cases);
-        $this->assertTrue($cases->every(fn (DebtCase $case) => $case->borrowerCategory?->slug === 'student-loan'));
+        $this->assertTrue($cases->every(fn (DebtCase $case) => $case->beneficiaryCategory?->slug === 'student-loan'));
         $this->assertTrue($cases->every(fn (DebtCase $case) => preg_match('/^\d{6}\/\d{2}\/\d$/', (string) $case->debtor_national_id) === 1));
 
         $sample = $cases->first();
@@ -59,7 +59,7 @@ class HelsbTrackingTest extends TestCase
         $this->assertTrue($docs->contains('category', DocumentCategory::Agreement->value));
     }
 
-    public function test_falcon_admin_can_track_borrowers_and_helsb_portal_displays_tracking_kpis(): void
+    public function test_falcon_admin_can_track_beneficiaries_and_helsb_portal_displays_tracking_kpis(): void
     {
         Storage::fake('local');
         config(['filesystems.default' => 'local']);
@@ -107,14 +107,14 @@ class HelsbTrackingTest extends TestCase
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('images/helsb-logo.png')
-            ->assertSee('Borrower tracking status')
-            ->assertSee('Tracked borrowers')
+            ->assertSee('Beneficiary tracking status')
+            ->assertSee('Tracked beneficiaries')
             ->assertSee('Found / Located')
             ->assertSee('Pending');
 
-        // HELSB client owner can filter borrowers by tracking status.
+        // HELSB client owner can filter beneficiaries by tracking status.
         $this->actingAs($owner)
-            ->get('/borrowers?tracking_status=found')
+            ->get('/beneficiaries?tracking_status=found')
             ->assertOk()
             ->assertSee($pendingCase->debtor_name);
     }

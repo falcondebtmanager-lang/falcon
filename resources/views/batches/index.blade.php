@@ -5,8 +5,8 @@
 @section('content')
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">
-                &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'borrowers' }}
+            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">
+                &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'beneficiaries' }}
             </a>
             <h1 class="mt-1 text-2xl font-bold tracking-tight">Import history</h1>
             <p class="text-sm text-slate-500">CSV import batches and their status.</p>

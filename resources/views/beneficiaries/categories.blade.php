@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Borrower categories')
+@section('title', 'Beneficiary categories')
 
 @section('content')
     @php($user = auth()->user())
 
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight">Borrower categories</h1>
-            <p class="text-sm text-slate-500">Segment borrowers by loan type, employment or portfolio.</p>
+            <h1 class="text-2xl font-bold tracking-tight">Beneficiary categories</h1>
+            <p class="text-sm text-slate-500">Segment beneficiaries by loan type, employment or portfolio.</p>
         </div>
-        <a href="{{ route('borrowers.index') }}" class="btn-outline">&larr; Borrowers</a>
+        <a href="{{ route('beneficiaries.index') }}" class="btn-outline">&larr; Beneficiaries</a>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
@@ -29,7 +29,7 @@
                             @endunless
                         </div>
                         <div class="flex items-center gap-3 text-xs text-muted">
-                            <span>{{ number_format($category->debt_cases_count) }} borrower(s)</span>
+                            <span>{{ number_format($category->debt_cases_count) }} beneficiary(s)</span>
                             <span class="text-brand-700 group-open:hidden">Manage</span>
                             <span class="hidden text-brand-700 group-open:inline">Close</span>
                         </div>
@@ -41,7 +41,7 @@
                         @endif
 
                         @if ($editable)
-                            <form method="POST" action="{{ route('borrowers.categories.update', $category) }}" class="grid gap-3 sm:grid-cols-2">
+                            <form method="POST" action="{{ route('beneficiaries.categories.update', $category) }}" class="grid gap-3 sm:grid-cols-2">
                                 @csrf
                                 @method('PATCH')
                                 <div>
@@ -74,14 +74,14 @@
                             </form>
 
                             @if ($category->debt_cases_count === 0)
-                                <form method="POST" action="{{ route('borrowers.categories.destroy', $category) }}" class="mt-3 border-t border-line pt-3"
+                                <form method="POST" action="{{ route('beneficiaries.categories.destroy', $category) }}" class="mt-3 border-t border-line pt-3"
                                       onsubmit="return confirm('Delete this category?')">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn-outline btn-sm text-rose-700 hover:bg-rose-50">Delete category</button>
                                 </form>
                             @else
-                                <p class="mt-3 border-t border-line pt-3 text-xs text-muted">Reassign borrowers before deleting this category.</p>
+                                <p class="mt-3 border-t border-line pt-3 text-xs text-muted">Reassign beneficiaries before deleting this category.</p>
                             @endif
                         @else
                             <p class="text-xs text-muted">Shared categories are maintained by Falcon and cannot be edited here.</p>
@@ -99,7 +99,7 @@
                 <p class="mb-3 text-xs text-muted">
                     {{ $user->isFalcon() ? 'Falcon admins create shared categories for every client.' : 'Create a category that only your organisation can use.' }}
                 </p>
-                <form method="POST" action="{{ route('borrowers.categories.store') }}" class="space-y-3">
+                <form method="POST" action="{{ route('beneficiaries.categories.store') }}" class="space-y-3">
                     @csrf
                     <div>
                         <label class="label" for="new_name">Name</label>

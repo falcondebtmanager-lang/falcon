@@ -61,10 +61,10 @@ class UploadBatchController extends Controller
                 'ZMW',
                 now()->addDays(14)->toDateString(),
                 now()->subDays(30)->toDateString(),
-                'Sample borrower row',
+                'Sample beneficiary row',
             ]);
             fclose($out);
-        }, 'borrowers-import-template.csv', ['Content-Type' => 'text/csv']);
+        }, 'beneficiaries-import-template.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function exportRejected(UploadBatch $batch)

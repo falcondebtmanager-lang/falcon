@@ -9,7 +9,7 @@
 @endphp
 
 <form method="POST"
-      action="{{ $editing ? route('borrowers.update', $case) : route('borrowers.store') }}"
+      action="{{ $editing ? route('beneficiaries.update', $case) : route('beneficiaries.store') }}"
       enctype="multipart/form-data"
       class="space-y-6">
     @csrf
@@ -20,8 +20,8 @@
     <div class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Borrower details</h2>
-                <p class="text-xs text-muted">Personal and contact information used to trace the borrower.</p>
+                <h2 class="card-title">Beneficiary details</h2>
+                <p class="text-xs text-muted">Personal and contact information used to trace the beneficiary.</p>
             </div>
         </div>
         <div class="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -38,7 +38,7 @@
             @endif
 
             <div>
-                <label class="label" for="debtor_name">Borrower name</label>
+                <label class="label" for="debtor_name">Beneficiary name</label>
                 <input id="debtor_name" name="debtor_name" class="input" required maxlength="255"
                        value="{{ old('debtor_name', $case->debtor_name ?? '') }}">
             </div>
@@ -49,11 +49,11 @@
                        placeholder="Leave blank to generate">
             </div>
             <div>
-                <label class="label" for="borrower_category_id">Category</label>
-                <select id="borrower_category_id" name="borrower_category_id" class="input">
+                <label class="label" for="beneficiary_category_id">Category</label>
+                <select id="beneficiary_category_id" name="beneficiary_category_id" class="input">
                     <option value="">Uncategorised</option>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected(old('borrower_category_id', $case->borrower_category_id ?? '') === $category->id)>
+                        <option value="{{ $category->id }}" @selected(old('beneficiary_category_id', $case->beneficiary_category_id ?? '') === $category->id)>
                             {{ $category->name }}
                         </option>
                     @endforeach
@@ -127,12 +127,12 @@
         </div>
     </div>
 
-    <div class="card" id="borrower-documents-section" data-category-meta='@json($categoryMeta)'>
+    <div class="card" id="beneficiary-documents-section" data-category-meta='@json($categoryMeta)'>
         <div class="card-header">
             <div>
-                <h2 class="card-title">Borrower documents</h2>
+                <h2 class="card-title">Beneficiary documents</h2>
                 <p class="text-xs text-muted">
-                    Collect KYC and financial verification documents (max {{ $maxUploadMb }} MB per file). You can also add or view files later on the borrower profile.
+                    Collect KYC and financial verification documents (max {{ $maxUploadMb }} MB per file). You can also add or view files later on the beneficiary profile.
                 </p>
             </div>
             @if ($existingDocuments->isNotEmpty())
@@ -168,7 +168,7 @@
             </div>
 
             <div class="rounded-sm border border-line bg-soft/30 p-3">
-                <label class="label" for="doc_selfie">Selfie image of borrower</label>
+                <label class="label" for="doc_selfie">Selfie image of beneficiary</label>
                 <input id="doc_selfie"
                        name="doc_selfie"
                        type="file"
@@ -227,8 +227,8 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-        <button class="btn-gold">{{ $editing ? 'Save changes' : 'Create borrower' }}</button>
-        <a href="{{ $editing ? route('borrowers.show', $case) : route('borrowers.index') }}" class="btn-outline">Cancel</a>
+        <button class="btn-gold">{{ $editing ? 'Save changes' : 'Create beneficiary' }}</button>
+        <a href="{{ $editing ? route('beneficiaries.show', $case) : route('beneficiaries.index') }}" class="btn-outline">Cancel</a>
     </div>
 </form>
 
@@ -283,7 +283,7 @@
                     }
                 });
 
-                const section = document.getElementById('borrower-documents-section');
+                const section = document.getElementById('beneficiary-documents-section');
                 const meta = JSON.parse(section?.dataset.categoryMeta || '{}');
                 const container = document.getElementById('extra-docs-container');
                 const addBtn = document.getElementById('add-extra-doc-btn');

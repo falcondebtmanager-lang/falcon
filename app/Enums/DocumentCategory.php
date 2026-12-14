@@ -33,7 +33,7 @@ enum DocumentCategory: string
     {
         return match ($this) {
             self::NationalId => 'National ID / Passport',
-            self::Selfie => 'Borrower Selfie',
+            self::Selfie => 'Beneficiary Selfie',
             self::Payslip => 'Payslip / Proof of Income',
             self::ProofOfAddress => 'Proof of Address',
             self::BankStatement => 'Bank / Mobile Money Statement',
@@ -116,7 +116,7 @@ enum DocumentCategory: string
         };
     }
 
-    /** Core onboarding / KYC documents tracked in the borrower completeness checklist. */
+    /** Core onboarding / KYC documents tracked in the beneficiary completeness checklist. */
     public static function checklistTypes(): array
     {
         return [

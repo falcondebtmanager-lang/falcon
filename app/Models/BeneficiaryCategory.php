@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class BorrowerCategory extends Model
+class BeneficiaryCategory extends Model
 {
     use HasUuids;
 
@@ -37,7 +37,7 @@ class BorrowerCategory extends Model
 
     public function debtCases(): HasMany
     {
-        return $this->hasMany(DebtCase::class, 'borrower_category_id');
+        return $this->hasMany(DebtCase::class, 'beneficiary_category_id');
     }
 
     public function isGlobal(): bool

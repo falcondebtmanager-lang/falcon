@@ -54,7 +54,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             HelsbSeeder::class,
-            DemoBorrowerSeeder::class,
+            DemoBeneficiarySeeder::class,
         ]);
 
         $this->command?->info('Local demo accounts created:');

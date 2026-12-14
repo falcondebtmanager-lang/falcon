@@ -41,7 +41,7 @@
                         <table class="grid">
                             <tr><td class="muted" style="width: 34%;">Full Name</td><td><strong>{{ $case->debtor_name }}</strong></td></tr>
                             <tr><td class="muted">National ID / NRC</td><td><strong>{{ $case->debtor_national_id ?: 'NRC-'.strtoupper(substr(md5($case->id), 0, 8)) }}</strong></td></tr>
-                            <tr><td class="muted">Borrower Reference</td><td>{{ $case->reference }}</td></tr>
+                            <tr><td class="muted">Beneficiary Reference</td><td>{{ $case->reference }}</td></tr>
                             <tr><td class="muted">Residential Address</td><td>{{ $case->debtor_address ?: 'Lusaka, Zambia' }}</td></tr>
                             <tr><td class="muted">Phone / Email</td><td>{{ $case->debtor_phone ?: '—' }} {{ $case->debtor_email ? '· '.$case->debtor_email : '' }}</td></tr>
                         </table>
@@ -178,7 +178,7 @@
 
         <div class="box">
             <strong>Lender / Client:</strong> {{ $client?->name }}<br>
-            <strong>Borrower:</strong> {{ $case->debtor_name }} ({{ $case->debtor_national_id ?: 'ID on file' }})<br>
+            <strong>Beneficiary:</strong> {{ $case->debtor_name }} ({{ $case->debtor_national_id ?: 'ID on file' }})<br>
             <strong>Address:</strong> {{ $case->debtor_address ?: 'Lusaka, Zambia' }}
         </div>
 
@@ -186,12 +186,12 @@
         <table class="grid">
             <tr><td class="muted" style="width: 35%;">Principal Facility Amount</td><td><strong>{{ $case->currency }} {{ number_format((float) $case->amount_owed, 2) }}</strong></td></tr>
             <tr><td class="muted">Scheduled Due Date</td><td>{{ $case->due_date?->toFormattedDateString() ?? 'On Demand' }}</td></tr>
-            <tr><td class="muted">Borrower Contact</td><td>{{ $case->debtor_phone ?: '—' }} &middot; {{ $case->debtor_email ?: '—' }}</td></tr>
+            <tr><td class="muted">Beneficiary Contact</td><td>{{ $case->debtor_phone ?: '—' }} &middot; {{ $case->debtor_email ?: '—' }}</td></tr>
             <tr><td class="muted">Status</td><td>{{ $case->status->label() }} ({{ $case->stage->label() }})</td></tr>
         </table>
 
         <p style="margin-top: 14px;">
-            The Borrower acknowledges receipt of the facility stated above and agrees to repay the principal together with agreed charges according to the schedule maintained by {{ $client?->name }}.
+            The Beneficiary acknowledges receipt of the facility stated above and agrees to repay the principal together with agreed charges according to the schedule maintained by {{ $client?->name }}.
         </p>
     @endif
 

@@ -149,7 +149,7 @@
 
                 <div class="rounded-sm border border-slate-200 bg-white p-5">
                     <div class="mb-3 flex items-center justify-between gap-2">
-                        <h2 class="text-sm font-semibold text-slate-700">Borrower tracking</h2>
+                        <h2 class="text-sm font-semibold text-slate-700">Beneficiary tracking</h2>
                         @include('partials.tracking-status', ['trackingStatus' => $case->tracking_status, 'short' => true])
                     </div>
                     <form method="POST" action="{{ route('cases.tracking.update', $case) }}" class="space-y-3">

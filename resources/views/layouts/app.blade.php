@@ -53,13 +53,13 @@
                     Cases
                 </a>
             @else
-                <a href="{{ route('borrowers.index') }}"
-                   class="flex items-center gap-3 border-l-2 px-3 py-2 {{ request()->routeIs('borrowers.*') ? 'border-gold bg-white/10 text-gold' : 'border-transparent hover:bg-white/5 hover:text-white' }}">
+                <a href="{{ route('beneficiaries.index') }}"
+                   class="flex items-center gap-3 border-l-2 px-3 py-2 {{ request()->routeIs('beneficiaries.*') ? 'border-gold bg-white/10 text-gold' : 'border-transparent hover:bg-white/5 hover:text-white' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3 3 0 100-6 3 3 0 000 6zM21 19v-1a4 4 0 00-3-3.87M16.5 4.13a4 4 0 010 7.75"/></svg>
-                    Borrowers
+                    Beneficiaries
                 </a>
-                <a href="{{ route('borrowers.categories.index') }}"
-                   class="flex items-center gap-3 border-l-2 px-3 py-2 {{ request()->routeIs('borrowers.categories.*') ? 'border-gold bg-white/10 text-gold' : 'border-transparent hover:bg-white/5 hover:text-white' }}">
+                <a href="{{ route('beneficiaries.categories.index') }}"
+                   class="flex items-center gap-3 border-l-2 px-3 py-2 {{ request()->routeIs('beneficiaries.categories.*') ? 'border-gold bg-white/10 text-gold' : 'border-transparent hover:bg-white/5 hover:text-white' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/></svg>
                     Categories
                 </a>

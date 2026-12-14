@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Bulk upload borrowers')
+@section('title', 'Bulk upload beneficiaries')
 
 @section('content')
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">
-                &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'borrowers' }}
+            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">
+                &larr; Back to {{ auth()->user()->isFalcon() ? 'cases' : 'beneficiaries' }}
             </a>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight">Bulk upload borrowers</h1>
-            <p class="text-sm text-slate-500">Upload a CSV of borrowers. You will map columns before importing.</p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight">Bulk upload beneficiaries</h1>
+            <p class="text-sm text-slate-500">Upload a CSV of beneficiaries. You will map columns before importing.</p>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('batches.template') }}" class="btn-outline">Download CSV template</a>
@@ -54,7 +54,7 @@
 
         <div class="mt-5 flex items-center gap-3">
             <button type="submit" class="rounded-sm bg-gold px-4 py-2 text-sm font-bold text-brand-900 hover:bg-gold-dark">Upload</button>
-            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="text-sm text-slate-500 hover:text-slate-700">Cancel</a>
+            <a href="{{ auth()->user()->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="text-sm text-slate-500 hover:text-slate-700">Cancel</a>
         </div>
     </form>
 @endsection

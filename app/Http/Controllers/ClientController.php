@@ -76,7 +76,7 @@ class ClientController extends Controller
         $recoveryRate = $owed > 0 ? round($recovered / $owed * 100, 1) : 0.0;
         $commissionEarned = round($recovered * (float) $client->commission_rate / 100, 2);
 
-        // A borrower is considered "tracked" once Falcon has engaged with them
+        // A beneficiary is considered "tracked" once Falcon has engaged with them
         // through outreach, a status change, a communication or a payment.
         $contacted = (clone $caseQuery)->whereNotNull('last_contacted_at')->count();
         $tracked = (clone $caseQuery)->where(function ($query) {
@@ -197,7 +197,7 @@ class ClientController extends Controller
         $collectorTotals = (clone $caseQuery)
             ->select(
                 'assigned_to',
-                DB::raw('count(*) as borrowers'),
+                DB::raw('count(*) as beneficiaries'),
                 DB::raw('sum(amount_owed) as owed'),
                 DB::raw("sum(case when status in ('paid','closed_unrecoverable','closed_withdrawn') then 1 else 0 end) as resolved"),
             )
@@ -229,7 +229,7 @@ class ClientController extends Controller
 
                 return [
                     'name' => $row->assigned_to ? ($collectorNames[$row->assigned_to] ?? 'Unknown') : 'Unassigned',
-                    'borrowers' => (int) $row->borrowers,
+                    'beneficiaries' => (int) $row->beneficiaries,
                     'resolved' => (int) $row->resolved,
                     'owed' => $owedForCollector,
                     'recovered' => $recoveredForCollector,

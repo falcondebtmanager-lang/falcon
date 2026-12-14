@@ -39,8 +39,8 @@
             <td><div class="kpi-lbl">Outstanding Balance</div><div class="kpi-val">{{ $currency }} {{ number_format($outstanding, 2) }}</div></td>
         </tr>
         <tr>
-            <td><div class="kpi-lbl">Total Borrowers</div><div class="kpi-val">{{ number_format($totalCases) }} ({{ number_format($openCases) }} open)</div></td>
-            <td><div class="kpi-lbl">Tracked Borrowers</div><div class="kpi-val">{{ number_format($trackingReport['tracked']) }} ({{ $trackingReport['tracked_rate'] }}%)</div></td>
+            <td><div class="kpi-lbl">Total Beneficiaries</div><div class="kpi-val">{{ number_format($totalCases) }} ({{ number_format($openCases) }} open)</div></td>
+            <td><div class="kpi-lbl">Tracked Beneficiaries</div><div class="kpi-val">{{ number_format($trackingReport['tracked']) }} ({{ $trackingReport['tracked_rate'] }}%)</div></td>
             <td><div class="kpi-lbl">Found / Located</div><div class="kpi-val">{{ number_format($trackingReport['found']) }} ({{ $trackingReport['found_rate'] }}%)</div></td>
             <td><div class="kpi-lbl">Pending / Unreachable</div><div class="kpi-val">{{ number_format($trackingReport['pending']) }} / {{ number_format($trackingReport['unreachable']) }}</div></td>
         </tr>
@@ -70,12 +70,12 @@
         </tbody>
     </table>
 
-    <h2>Borrower Tracking Summary</h2>
+    <h2>Beneficiary Tracking Summary</h2>
     <table class="grid">
         <thead>
             <tr>
                 <th>Tracking Status</th>
-                <th class="right">Borrowers</th>
+                <th class="right">Beneficiaries</th>
                 <th class="right">Share</th>
                 <th class="right">Amount Owed ({{ $currency }})</th>
             </tr>
@@ -97,7 +97,7 @@
         <thead>
             <tr>
                 <th>Ageing Bucket</th>
-                <th class="right">Open Borrowers</th>
+                <th class="right">Open Beneficiaries</th>
                 <th class="right">Exposure ({{ $currency }})</th>
             </tr>
         </thead>

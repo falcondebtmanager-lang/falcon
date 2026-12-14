@@ -1,28 +1,28 @@
 @extends('layouts.app')
 
-@section('title', $archived ? 'Archived borrowers' : 'Borrowers')
+@section('title', $archived ? 'Archived beneficiaries' : 'Beneficiaries')
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight">{{ $archived ? 'Archived borrowers' : 'Borrowers' }}</h1>
+            <h1 class="text-2xl font-bold tracking-tight">{{ $archived ? 'Archived beneficiaries' : 'Beneficiaries' }}</h1>
             <p class="text-sm text-slate-500">
-                {{ $archived ? 'Removed borrowers that can be restored.' : 'Search, categorise and manage the borrowers in your portfolio.' }}
+                {{ $archived ? 'Removed beneficiaries that can be restored.' : 'Search, categorise and manage the beneficiaries in your portfolio.' }}
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($archived)
-                <a href="{{ route('borrowers.index') }}" class="btn-outline">&larr; Active borrowers</a>
+                <a href="{{ route('beneficiaries.index') }}" class="btn-outline">&larr; Active beneficiaries</a>
             @else
-                @can('manage-borrowers')
-                    <a href="{{ route('borrowers.create') }}" class="btn-gold">Add borrower</a>
+                @can('manage-beneficiaries')
+                    <a href="{{ route('beneficiaries.create') }}" class="btn-gold">Add beneficiary</a>
                 @endcan
-                <a href="{{ route('borrowers.export') }}" class="btn-outline">Export CSV</a>
+                <a href="{{ route('beneficiaries.export') }}" class="btn-outline">Export CSV</a>
                 @can('upload')
                     <a href="{{ route('batches.create') }}" class="btn-outline">Import CSV</a>
                     <a href="{{ route('batches.index') }}" class="btn-outline">Import history</a>
                 @endcan
-                <a href="{{ route('borrowers.categories.index') }}" class="btn-outline">Categories</a>
+                <a href="{{ route('beneficiaries.categories.index') }}" class="btn-outline">Categories</a>
             @endif
         </div>
     </div>
@@ -30,7 +30,7 @@
     @unless ($archived)
         <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-6">
             <div class="card p-4">
-                <p class="text-xs font-medium uppercase tracking-wide text-muted">Borrowers</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-muted">Beneficiaries</p>
                 <p class="mt-1 text-2xl font-bold">{{ number_format($stats['total']) }}</p>
             </div>
             <div class="card p-4">
@@ -114,7 +114,7 @@
         </select>
         <button class="btn-outline">Filter</button>
         @if (request()->hasAny(['q', 'category', 'status', 'tracking_status', 'aging', 'client', 'sort']))
-            <a href="{{ route('borrowers.index', $archived ? ['archived' => 1] : []) }}" class="px-3 py-2 text-sm text-slate-500 hover:text-slate-700">Reset</a>
+            <a href="{{ route('beneficiaries.index', $archived ? ['archived' => 1] : []) }}" class="px-3 py-2 text-sm text-slate-500 hover:text-slate-700">Reset</a>
         @endif
     </form>
 
@@ -123,7 +123,7 @@
             <table class="table-base">
                 <thead class="bg-soft">
                     <tr>
-                        <th class="th">Borrower</th>
+                        <th class="th">Beneficiary</th>
                         <th class="th">Category</th>
                         <th class="th">Contact</th>
                         <th class="th text-right">Outstanding</th>
@@ -143,12 +143,12 @@
                                 @if ($archived)
                                     <span class="font-semibold">{{ $case->debtor_name }}</span>
                                 @else
-                                    <a href="{{ route('borrowers.show', $case) }}" class="font-semibold text-brand-700 hover:text-brand-900">{{ $case->debtor_name }}</a>
+                                    <a href="{{ route('beneficiaries.show', $case) }}" class="font-semibold text-brand-700 hover:text-brand-900">{{ $case->debtor_name }}</a>
                                 @endif
                                 <div class="text-xs text-muted">{{ $case->reference }}@if ($clients->isNotEmpty()) &middot; {{ $case->client?->name }}@endif</div>
                             </td>
                             <td class="td">
-                                @include('partials.category-badge', ['category' => $case->borrowerCategory])
+                                @include('partials.category-badge', ['category' => $case->beneficiaryCategory])
                             </td>
                             <td class="td text-sm text-slate-600">
                                 <div>{{ $case->debtor_phone ?: 'No phone' }}</div>
@@ -170,14 +170,14 @@
                             @endunless
                             <td class="td text-right">
                                 @if ($archived)
-                                    @can('manage-borrowers')
-                                        <form method="POST" action="{{ route('borrowers.restore', $case->id) }}">
+                                    @can('manage-beneficiaries')
+                                        <form method="POST" action="{{ route('beneficiaries.restore', $case->id) }}">
                                             @csrf
                                             <button class="btn-outline btn-sm">Restore</button>
                                         </form>
                                     @endcan
                                 @else
-                                    <a href="{{ route('borrowers.show', $case) }}" class="btn-outline btn-sm">View</a>
+                                    <a href="{{ route('beneficiaries.show', $case) }}" class="btn-outline btn-sm">View</a>
                                 @endif
                             </td>
                         </tr>
@@ -185,13 +185,13 @@
                         <tr>
                             <td colspan="{{ $archived ? 5 : 9 }}" class="px-4 py-10 text-center">
                                 @if ($archived)
-                                    <p class="text-sm text-slate-500">No archived borrowers.</p>
+                                    <p class="text-sm text-slate-500">No archived beneficiaries.</p>
                                 @else
-                                    <p class="text-sm font-semibold text-slate-700">No borrowers yet.</p>
-                                    <p class="mt-1 text-sm text-slate-500">Add a borrower manually or import a CSV to get started.</p>
-                                    @can('manage-borrowers')
+                                    <p class="text-sm font-semibold text-slate-700">No beneficiaries yet.</p>
+                                    <p class="mt-1 text-sm text-slate-500">Add a beneficiary manually or import a CSV to get started.</p>
+                                    @can('manage-beneficiaries')
                                         <div class="mt-3 flex justify-center gap-2">
-                                            <a href="{{ route('borrowers.create') }}" class="btn-gold btn-sm">Add borrower</a>
+                                            <a href="{{ route('beneficiaries.create') }}" class="btn-gold btn-sm">Add beneficiary</a>
                                             @can('upload')
                                                 <a href="{{ route('batches.create') }}" class="btn-outline btn-sm">Import CSV</a>
                                             @endcan
@@ -210,7 +210,7 @@
         <div>{{ $cases->links() }}</div>
         @unless ($archived)
             @if ($stats['archived'] > 0)
-                <a href="{{ route('borrowers.index', ['archived' => 1]) }}" class="text-xs font-semibold text-brand-700 hover:text-brand-900">
+                <a href="{{ route('beneficiaries.index', ['archived' => 1]) }}" class="text-xs font-semibold text-brand-700 hover:text-brand-900">
                     View archived ({{ number_format($stats['archived']) }})
                 </a>
             @endif

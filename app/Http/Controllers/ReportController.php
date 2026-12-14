@@ -6,7 +6,7 @@ use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
 use App\Enums\TrackingStatus;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\Client;
 use App\Models\Communication;
 use App\Models\DebtCase;
@@ -45,7 +45,7 @@ class ReportController extends Controller
         $clientFilter = $this->resolveClientFilter($request);
 
         $cases = DebtCase::query()
-            ->with(['client', 'assignee', 'borrowerCategory'])
+            ->with(['client', 'assignee', 'beneficiaryCategory'])
             ->when($clientFilter, fn ($q) => $q->where('client_id', $clientFilter))
             ->when($request->filled('from') || $request->filled('to'), fn ($q) => $q->whereBetween('created_at', [$from, $to]))
             ->orderBy('reference')
@@ -60,7 +60,7 @@ class ReportController extends Controller
                     $case->reference,
                     $case->client?->name,
                     $case->debtor_name,
-                    $case->borrowerCategory?->name,
+                    $case->beneficiaryCategory?->name,
                     $case->institution,
                     $case->graduation_year,
                     $case->amount_owed,
@@ -120,14 +120,14 @@ class ReportController extends Controller
         $clientFilter = $this->resolveClientFilter($request);
 
         $cases = DebtCase::query()
-            ->with(['client', 'tracker', 'borrowerCategory'])
+            ->with(['client', 'tracker', 'beneficiaryCategory'])
             ->when($clientFilter, fn ($q) => $q->where('client_id', $clientFilter))
             ->orderBy('reference')
             ->get();
 
         return response()->streamDownload(function () use ($cases) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Reference', 'Borrower', 'National ID', 'Institution', 'Graduation Year', 'Category', 'Tracking Status', 'Tracked At', 'Tracked By', 'Tracking Notes', 'Case Status', 'Outstanding']);
+            fputcsv($out, ['Reference', 'Beneficiary', 'National ID', 'Institution', 'Graduation Year', 'Category', 'Tracking Status', 'Tracked At', 'Tracked By', 'Tracking Notes', 'Case Status', 'Outstanding']);
 
             foreach ($cases as $case) {
                 fputcsv($out, [
@@ -136,7 +136,7 @@ class ReportController extends Controller
                     $case->debtor_national_id,
                     $case->institution,
                     $case->graduation_year,
-                    $case->borrowerCategory?->name,
+                    $case->beneficiaryCategory?->name,
                     $case->tracking_status?->label() ?? 'Pending Tracking',
                     $case->tracked_at?->toDateTimeString(),
                     $case->tracker?->name,
@@ -408,7 +408,7 @@ class ReportController extends Controller
             ->get();
 
         $recentTracked = (clone $casesQuery)
-            ->with(['tracker', 'borrowerCategory'])
+            ->with(['tracker', 'beneficiaryCategory'])
             ->whereNotNull('tracked_at')
             ->whereBetween('tracked_at', [$from, $to])
             ->latest('tracked_at')
@@ -462,13 +462,13 @@ class ReportController extends Controller
             'owed' => (float) (clone $casesQuery)->where('stage', $stage->value)->sum('amount_owed'),
         ]);
 
-        $categories = BorrowerCategory::query()->orderBy('sort_order')->get()->keyBy('id');
+        $categories = BeneficiaryCategory::query()->orderBy('sort_order')->get()->keyBy('id');
         $byCategory = (clone $casesQuery)
-            ->selectRaw('borrower_category_id, count(*) as total, SUM(amount_owed) as owed')
-            ->groupBy('borrower_category_id')
+            ->selectRaw('beneficiary_category_id, count(*) as total, SUM(amount_owed) as owed')
+            ->groupBy('beneficiary_category_id')
             ->get()
             ->map(fn ($row) => [
-                'name' => $categories[$row->borrower_category_id]?->name ?? 'Uncategorised',
+                'name' => $categories[$row->beneficiary_category_id]?->name ?? 'Uncategorised',
                 'count' => (int) $row->total,
                 'owed' => (float) $row->owed,
             ]);

@@ -73,7 +73,7 @@ class DebtCaseController extends Controller
     {
         $user = $request->user();
         $case->load([
-            'client', 'batch', 'assignee', 'tracker', 'borrowerCategory',
+            'client', 'batch', 'assignee', 'tracker', 'beneficiaryCategory',
             'confirmedPayments.recorder',
             'paymentPlans.installments',
             'documents.uploader',
@@ -161,7 +161,7 @@ class DebtCaseController extends Controller
             'tracked_by' => $request->user()->id,
         ]);
 
-        $description = sprintf('Borrower tracking updated to %s.', $newStatus->label());
+        $description = sprintf('Beneficiary tracking updated to %s.', $newStatus->label());
         if (! empty($data['tracking_notes'])) {
             $description .= ' '.$data['tracking_notes'];
         }
@@ -178,7 +178,7 @@ class DebtCaseController extends Controller
             'after' => $newStatus->value,
         ]);
 
-        return redirect()->route('cases.show', $case)->with('status', 'Borrower tracking updated.');
+        return redirect()->route('cases.show', $case)->with('status', 'Beneficiary tracking updated.');
     }
 
     public function storeEvent(Request $request, DebtCase $case, AuditLogger $audit)

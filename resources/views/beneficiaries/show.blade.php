@@ -19,7 +19,7 @@
                         data-doc-view-trigger
                         data-doc-id="{{ $selfieDocument->id }}"
                         class="h-14 w-14 flex-none overflow-hidden rounded-full border-2 border-gold bg-soft shadow-xs transition hover:opacity-90"
-                        title="View borrower selfie">
+                        title="View beneficiary selfie">
                     <img src="{{ route('documents.view', $selfieDocument) }}"
                          alt="{{ $case->debtor_name }} selfie"
                          class="h-full w-full object-cover">
@@ -28,7 +28,7 @@
             <div>
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-2xl font-bold tracking-tight">{{ $case->debtor_name }}</h1>
-                    @include('partials.category-badge', ['category' => $case->borrowerCategory])
+                    @include('partials.category-badge', ['category' => $case->beneficiaryCategory])
                     @include('partials.case-status', ['status' => $case->status])
                     @include('partials.tracking-status', ['trackingStatus' => $case->tracking_status])
                     <span class="badge {{ $risk['tone'] }}">{{ $risk['label'] }} risk</span>
@@ -39,10 +39,10 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('borrowers.index') }}" class="btn-outline">&larr; Borrowers</a>
-            <a href="{{ route('borrowers.statement', $case) }}" class="btn-outline">Download statement</a>
-            @can('manage-borrowers')
-                <a href="{{ route('borrowers.edit', $case) }}" class="btn-gold">Edit borrower</a>
+            <a href="{{ route('beneficiaries.index') }}" class="btn-outline">&larr; Beneficiaries</a>
+            <a href="{{ route('beneficiaries.statement', $case) }}" class="btn-outline">Download statement</a>
+            @can('manage-beneficiaries')
+                <a href="{{ route('beneficiaries.edit', $case) }}" class="btn-gold">Edit beneficiary</a>
             @endcan
         </div>
     </div>
@@ -75,7 +75,7 @@
         <div class="space-y-6 lg:col-span-2">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Borrower profile</h2>
+                    <h2 class="card-title">Beneficiary profile</h2>
                     <span class="text-xs text-muted">Personal and contact details</span>
                 </div>
                 <dl class="grid gap-4 p-4 text-sm sm:grid-cols-2">
@@ -99,7 +99,7 @@
                 <div class="card-header">
                     <div>
                         <h2 class="card-title">Payments</h2>
-                        <p class="text-xs text-muted">Confirmed payments received against this borrower.</p>
+                        <p class="text-xs text-muted">Confirmed payments received against this beneficiary.</p>
                     </div>
                     <span class="badge bg-emerald-100 text-emerald-800">{{ $case->confirmedPayments->count() }} payment(s)</span>
                 </div>
@@ -167,7 +167,7 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Borrower documents</h2>
+                        <h2 class="card-title">Beneficiary documents</h2>
                         <p class="text-xs text-muted">ID, selfie, payslip, proof of address, and supporting documents.</p>
                     </div>
                     <span class="text-xs text-muted">{{ $documents->count() }} file(s)</span>
@@ -177,11 +177,11 @@
 
                 @include('partials.document-list', [
                     'documents' => $documents,
-                    'emptyMessage' => 'No borrower documents uploaded yet.',
+                    'emptyMessage' => 'No beneficiary documents uploaded yet.',
                 ])
 
                 @can('upload')
-                    @include('partials.document-upload-form', ['case' => $case, 'formId' => 'borrower-doc-upload'])
+                    @include('partials.document-upload-form', ['case' => $case, 'formId' => 'beneficiary-doc-upload'])
                 @endcan
             </div>
 
@@ -213,8 +213,8 @@
                     @endforelse
                 </div>
 
-                @can('manage-borrowers')
-                    <form method="POST" action="{{ route('borrowers.notes.store', $case) }}" class="border-t border-line p-4">
+                @can('manage-beneficiaries')
+                    <form method="POST" action="{{ route('beneficiaries.notes.store', $case) }}" class="border-t border-line p-4">
                         @csrf
                         <label for="description" class="label">Add a note</label>
                         <textarea id="description" name="description" rows="2" required maxlength="5000"
@@ -231,7 +231,7 @@
             <div class="card p-4 text-sm">
                 <h2 class="mb-3 text-sm font-semibold text-slate-700">Loan summary</h2>
                 <dl class="space-y-2">
-                    <div class="flex justify-between"><dt class="text-muted">Category</dt><dd>@include('partials.category-badge', ['category' => $case->borrowerCategory])</dd></div>
+                    <div class="flex justify-between"><dt class="text-muted">Category</dt><dd>@include('partials.category-badge', ['category' => $case->beneficiaryCategory])</dd></div>
                     <div class="flex justify-between"><dt class="text-muted">Status</dt><dd>@include('partials.case-status', ['status' => $case->status])</dd></div>
                     <div class="flex justify-between"><dt class="text-muted">Stage</dt><dd>{{ $case->stage->label() }}</dd></div>
                     <div class="flex justify-between"><dt class="text-muted">Due date</dt><dd>{{ $case->due_date?->toFormattedDateString() ?? '—' }}</dd></div>
@@ -258,20 +258,20 @@
                 @endif
             </div>
 
-            @can('manage-borrowers')
+            @can('manage-beneficiaries')
                 <div class="card p-4">
                     <h2 class="mb-3 text-sm font-semibold text-slate-700">Manage</h2>
                     <div class="space-y-2">
-                        <a href="{{ route('borrowers.edit', $case) }}" class="btn-outline w-full">Edit borrower</a>
-                        <a href="{{ route('borrowers.statement', $case) }}" class="btn-outline w-full">Download statement</a>
-                        <form method="POST" action="{{ route('borrowers.destroy', $case) }}"
-                              onsubmit="return confirm('Remove this borrower? They will be moved to the archived list.')">
+                        <a href="{{ route('beneficiaries.edit', $case) }}" class="btn-outline w-full">Edit beneficiary</a>
+                        <a href="{{ route('beneficiaries.statement', $case) }}" class="btn-outline w-full">Download statement</a>
+                        <form method="POST" action="{{ route('beneficiaries.destroy', $case) }}"
+                              onsubmit="return confirm('Remove this beneficiary? They will be moved to the archived list.')">
                             @csrf
                             @method('DELETE')
-                            <button class="btn-outline w-full justify-center text-rose-700 hover:bg-rose-50">Remove borrower</button>
+                            <button class="btn-outline w-full justify-center text-rose-700 hover:bg-rose-50">Remove beneficiary</button>
                         </form>
                     </div>
-                    <p class="mt-2 text-xs text-muted">Borrowers with payments or payment plans cannot be removed.</p>
+                    <p class="mt-2 text-xs text-muted">Beneficiaries with payments or payment plans cannot be removed.</p>
                 </div>
             @endcan
         </div>

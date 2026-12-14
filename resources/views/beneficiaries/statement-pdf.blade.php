@@ -53,10 +53,10 @@
         <tr>
             <td>
                 <h1>{{ $case->debtor_name }}</h1>
-                <div class="muted">Borrower statement &middot; {{ $case->reference }} &middot; generated {{ $generatedAt->toDayDateTimeString() }}</div>
+                <div class="muted">Beneficiary statement &middot; {{ $case->reference }} &middot; generated {{ $generatedAt->toDayDateTimeString() }}</div>
             </td>
             <td class="right">
-                <span class="badge">{{ $case->borrowerCategory?->name ?? 'Uncategorised' }}</span>
+                <span class="badge">{{ $case->beneficiaryCategory?->name ?? 'Uncategorised' }}</span>
                 <span class="badge">{{ $case->status->label() }}</span>
             </td>
         </tr>
@@ -95,7 +95,7 @@
         </tr>
     </table>
 
-    <h2>Borrower details</h2>
+    <h2>Beneficiary details</h2>
     <table class="data">
         <tr><th style="width: 18%;">Address</th><td>{{ $case->debtor_address ?: '—' }}</td></tr>
         <tr><th>Notes</th><td>{{ $case->notes ?: '—' }}</td></tr>
@@ -104,7 +104,7 @@
 
     <h2>Payment history</h2>
     @if ($payments->isEmpty())
-        <p class="empty">No payments have been recorded against this borrower yet.</p>
+        <p class="empty">No payments have been recorded against this beneficiary yet.</p>
     @else
         <table class="data">
             <thead>

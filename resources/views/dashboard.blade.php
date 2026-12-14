@@ -24,11 +24,11 @@
         @can('upload')
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('batches.create') }}" class="rounded-sm bg-gold px-4 py-2 text-sm font-bold text-brand-900 hover:bg-gold-dark">Upload file</a>
-                <a href="{{ $user->isFalcon() ? route('cases.index') : route('borrowers.index') }}" class="rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
-                    {{ $user->isFalcon() ? 'View cases' : 'View borrowers' }}
+                <a href="{{ $user->isFalcon() ? route('cases.index') : route('beneficiaries.index') }}" class="rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                    {{ $user->isFalcon() ? 'View cases' : 'View beneficiaries' }}
                 </a>
                 @unless ($user->isFalcon())
-                    <a href="{{ route('borrowers.create') }}" class="rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Add borrower</a>
+                    <a href="{{ route('beneficiaries.create') }}" class="rounded-sm border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Add beneficiary</a>
                 @endunless
             </div>
         @endcan
@@ -100,8 +100,8 @@
 
         <div class="mb-6 rounded-sm border border-slate-200 bg-white p-4">
             <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-slate-700">Borrower tracking</h2>
-                <a href="{{ route('cases.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Track borrowers &rarr;</a>
+                <h2 class="text-sm font-semibold text-slate-700">Beneficiary tracking</h2>
+                <a href="{{ route('cases.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Track beneficiaries &rarr;</a>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div class="rounded-sm bg-slate-50 p-3">
@@ -211,11 +211,11 @@
     @else
         <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div class="card p-4">
-                <p class="text-xs font-medium uppercase tracking-wide text-muted">Total borrowers</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-muted">Total beneficiaries</p>
                 <p class="mt-1 text-2xl font-bold">{{ number_format($totalCases) }}</p>
             </div>
             <div class="card p-4">
-                <p class="text-xs font-medium uppercase tracking-wide text-muted">Active borrowers</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-muted">Active beneficiaries</p>
                 <p class="mt-1 text-2xl font-bold">{{ number_format($openCases) }}</p>
             </div>
             <div class="card p-4">
@@ -267,33 +267,33 @@
         <div class="mb-6 card p-4">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-700">Borrower tracking status</h2>
-                    <p class="text-xs text-muted">Live tracing progress by Falcon Debt Managers across your borrowers.</p>
+                    <h2 class="text-sm font-semibold text-slate-700">Beneficiary tracking status</h2>
+                    <p class="text-xs text-muted">Live tracing progress by Falcon Debt Managers across your beneficiaries.</p>
                 </div>
                 <span class="badge bg-brand-100 text-brand-800">{{ $trackingCounts['tracked_rate'] }}% tracked &middot; {{ $trackingCounts['found_rate'] }}% found</span>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div class="rounded-sm border border-slate-200 bg-slate-50 p-3">
-                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tracked borrowers</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tracked beneficiaries</p>
                     <p class="mt-1 text-2xl font-bold text-brand-700">{{ number_format($trackingCounts['tracked']) }}</p>
                     <p class="text-[11px] text-slate-400">of {{ number_format($trackingCounts['total']) }} total</p>
                 </div>
-                <a href="{{ route('borrowers.index', ['tracking_status' => 'found']) }}" class="rounded-sm border border-emerald-200 bg-emerald-50/60 p-3 hover:bg-emerald-50">
+                <a href="{{ route('beneficiaries.index', ['tracking_status' => 'found']) }}" class="rounded-sm border border-emerald-200 bg-emerald-50/60 p-3 hover:bg-emerald-50">
                     <p class="text-xs font-medium uppercase tracking-wide text-emerald-700">Found / Located</p>
                     <p class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($trackingCounts['found']) }}</p>
                     <p class="text-[11px] text-emerald-600">{{ $trackingCounts['found_rate'] }}% located</p>
                 </a>
-                <a href="{{ route('borrowers.index', ['tracking_status' => 'in_progress']) }}" class="rounded-sm border border-sky-200 bg-sky-50/60 p-3 hover:bg-sky-50">
+                <a href="{{ route('beneficiaries.index', ['tracking_status' => 'in_progress']) }}" class="rounded-sm border border-sky-200 bg-sky-50/60 p-3 hover:bg-sky-50">
                     <p class="text-xs font-medium uppercase tracking-wide text-sky-700">In progress</p>
                     <p class="mt-1 text-2xl font-bold text-sky-700">{{ number_format($trackingCounts['in_progress']) }}</p>
                     <p class="text-[11px] text-sky-600">Actively tracing</p>
                 </a>
-                <a href="{{ route('borrowers.index', ['tracking_status' => 'pending']) }}" class="rounded-sm border border-amber-200 bg-amber-50/60 p-3 hover:bg-amber-50">
+                <a href="{{ route('beneficiaries.index', ['tracking_status' => 'pending']) }}" class="rounded-sm border border-amber-200 bg-amber-50/60 p-3 hover:bg-amber-50">
                     <p class="text-xs font-medium uppercase tracking-wide text-amber-700">Pending</p>
                     <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($trackingCounts['pending']) }}</p>
                     <p class="text-[11px] text-amber-600">Queued to trace</p>
                 </a>
-                <a href="{{ route('borrowers.index', ['tracking_status' => 'unreachable']) }}" class="rounded-sm border border-rose-200 bg-rose-50/60 p-3 hover:bg-rose-50">
+                <a href="{{ route('beneficiaries.index', ['tracking_status' => 'unreachable']) }}" class="rounded-sm border border-rose-200 bg-rose-50/60 p-3 hover:bg-rose-50">
                     <p class="text-xs font-medium uppercase tracking-wide text-rose-700">Unreachable</p>
                     <p class="mt-1 text-2xl font-bold text-rose-700">{{ number_format($trackingCounts['unreachable']) }}</p>
                     <p class="text-[11px] text-rose-600">Needs escalation</p>
@@ -305,11 +305,11 @@
             <div class="card p-4">
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="text-sm font-semibold text-slate-700">Portfolio ageing</h2>
-                    <a href="{{ route('borrowers.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Filter borrowers</a>
+                    <a href="{{ route('beneficiaries.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Filter beneficiaries</a>
                 </div>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     @foreach (['current' => 'Current', '1-30' => '1–30d', '31-60' => '31–60d', '61-90' => '61–90d', '90+' => '90+d'] as $bucket => $label)
-                        <a href="{{ route('borrowers.index', ['aging' => $bucket]) }}" class="rounded-sm border border-slate-200 bg-slate-50 p-3 text-center hover:bg-slate-100">
+                        <a href="{{ route('beneficiaries.index', ['aging' => $bucket]) }}" class="rounded-sm border border-slate-200 bg-slate-50 p-3 text-center hover:bg-slate-100">
                             <p class="text-xs font-medium text-slate-500">{{ $label }}</p>
                             <p class="mt-1 text-lg font-bold {{ $bucket !== 'current' && ($agingBreakdown[$bucket] ?? 0) > 0 ? 'text-rose-700' : 'text-slate-800' }}">
                                 {{ number_format($agingBreakdown[$bucket] ?? 0) }}
@@ -320,15 +320,15 @@
             </div>
 
             <div class="card p-4">
-                <h2 class="mb-3 text-sm font-semibold text-slate-700">Borrowers by status</h2>
+                <h2 class="mb-3 text-sm font-semibold text-slate-700">Beneficiaries by status</h2>
                 <div class="flex flex-wrap gap-2">
                     @forelse ($statusCounts as $status => $total)
-                        <a href="{{ route('borrowers.index', ['status' => $status]) }}" class="flex items-center gap-2 rounded-sm bg-slate-50 px-3 py-2 hover:bg-slate-100">
+                        <a href="{{ route('beneficiaries.index', ['status' => $status]) }}" class="flex items-center gap-2 rounded-sm bg-slate-50 px-3 py-2 hover:bg-slate-100">
                             @include('partials.case-status', ['status' => $status])
                             <span class="text-sm font-semibold text-slate-700">{{ number_format($total) }}</span>
                         </a>
                     @empty
-                        <p class="text-sm text-slate-500">No borrowers yet.</p>
+                        <p class="text-sm text-slate-500">No beneficiaries yet.</p>
                     @endforelse
                 </div>
             </div>
@@ -363,15 +363,15 @@
                 </div>
                 <div class="divide-y divide-line">
                     @forelse ($nextInstallments as $installment)
-                        @php($borrower = $installment->plan?->debtCase)
-                        @if ($borrower)
-                            <a href="{{ route('borrowers.show', $borrower) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
+                        @php($beneficiary = $installment->plan?->debtCase)
+                        @if ($beneficiary)
+                            <a href="{{ route('beneficiaries.show', $beneficiary) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
                                 <div class="min-w-0">
-                                    <p class="truncate text-sm font-medium text-slate-800">{{ $borrower->debtor_name }}</p>
+                                    <p class="truncate text-sm font-medium text-slate-800">{{ $beneficiary->debtor_name }}</p>
                                     <p class="text-xs text-slate-500">Due {{ $installment->due_date?->toFormattedDateString() }}</p>
                                 </div>
                                 <div class="text-right">
-                                    <p class="text-sm font-semibold">{{ $borrower->currency }} {{ number_format((float) $installment->amount, 2) }}</p>
+                                    <p class="text-sm font-semibold">{{ $beneficiary->currency }} {{ number_format((float) $installment->amount, 2) }}</p>
                                     <span class="badge {{ $installment->isOverdue() ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
                                         {{ $installment->isOverdue() ? 'Overdue' : 'Scheduled' }}
                                     </span>
@@ -388,12 +388,12 @@
         <div class="mb-6 grid gap-6 lg:grid-cols-2">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Top overdue borrowers</h2>
-                    <a href="{{ route('borrowers.index', ['sort' => 'due_asc']) }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
+                    <h2 class="card-title">Top overdue beneficiaries</h2>
+                    <a href="{{ route('beneficiaries.index', ['sort' => 'due_asc']) }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
                 </div>
                 <div class="divide-y divide-line">
-                    @forelse ($topOverdueBorrowers as $case)
-                        <a href="{{ route('borrowers.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
+                    @forelse ($topOverdueBeneficiaries as $case)
+                        <a href="{{ route('beneficiaries.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-medium text-slate-800">{{ $case->debtor_name }}</p>
                                 <p class="text-xs text-slate-500">{{ $case->reference }} &middot; {{ $case->daysOverdue() }} days overdue</p>
@@ -404,7 +404,7 @@
                             </div>
                         </a>
                     @empty
-                        <p class="px-4 py-6 text-sm text-slate-500">No overdue borrowers.</p>
+                        <p class="px-4 py-6 text-sm text-slate-500">No overdue beneficiaries.</p>
                     @endforelse
                 </div>
             </div>
@@ -412,14 +412,14 @@
             <div class="card">
                 <div class="card-header">
                     <h2 class="card-title">Highest balances</h2>
-                    <a href="{{ route('borrowers.index', ['sort' => 'amount_desc']) }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
+                    <a href="{{ route('beneficiaries.index', ['sort' => 'amount_desc']) }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
                 </div>
                 <div class="divide-y divide-line">
                     @forelse ($topOutstanding ?? [] as $case)
-                        <a href="{{ route('borrowers.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
+                        <a href="{{ route('beneficiaries.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-soft/60">
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-medium text-slate-800">{{ $case->debtor_name }}</p>
-                                <p class="text-xs text-slate-500">{{ $case->reference }} &middot; {{ $case->borrowerCategory?->name ?? 'Uncategorised' }}</p>
+                                <p class="text-xs text-slate-500">{{ $case->reference }} &middot; {{ $case->beneficiaryCategory?->name ?? 'Uncategorised' }}</p>
                             </div>
                             <div class="text-right">
                                 <p class="text-sm font-semibold">{{ $case->currency }} {{ number_format((float) $case->amount_owed, 2) }}</p>
@@ -427,7 +427,7 @@
                             </div>
                         </a>
                     @empty
-                        <p class="px-4 py-6 text-sm text-slate-500">No open borrowers yet.</p>
+                        <p class="px-4 py-6 text-sm text-slate-500">No open beneficiaries yet.</p>
                     @endforelse
                 </div>
             </div>
@@ -441,14 +441,14 @@
                         <h2 class="card-title">Portfolio by category</h2>
                         <p class="text-xs text-muted">{{ $client?->name }}</p>
                     </div>
-                    <a href="{{ route('borrowers.categories.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Manage</a>
+                    <a href="{{ route('beneficiaries.categories.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Manage</a>
                 </div>
                 <div class="space-y-3 p-4">
                     @forelse ($categoryBreakdown as $row)
                         <div>
                             <div class="mb-1 flex items-center justify-between text-sm">
                                 <span class="font-medium text-slate-700">{{ $row['category']->name }}</span>
-                                <span class="text-xs text-muted">{{ number_format($row['count']) }} borrower(s)</span>
+                                <span class="text-xs text-muted">{{ number_format($row['count']) }} beneficiary(s)</span>
                             </div>
                             <div class="h-2 overflow-hidden rounded-full bg-slate-100">
                                 <div class="h-full rounded-full bg-brand-500" style="width: {{ round($row['count'] / $maxCategoryCount * 100) }}%"></div>
@@ -462,12 +462,12 @@
 
             <div class="rounded-sm border border-slate-200 bg-white">
                 <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <h2 class="text-sm font-semibold text-slate-700">Recent borrowers</h2>
-                    <a href="{{ route('borrowers.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
+                    <h2 class="text-sm font-semibold text-slate-700">Recent beneficiaries</h2>
+                    <a href="{{ route('beneficiaries.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-800">View all</a>
                 </div>
                 <div class="divide-y divide-slate-100">
                     @forelse ($recentCases as $case)
-                        <a href="{{ route('borrowers.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                        <a href="{{ route('beneficiaries.show', $case) }}" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                             <div>
                                 <p class="text-sm font-medium text-slate-800">{{ $case->reference }}</p>
                                 <p class="text-xs text-slate-500">{{ $case->debtor_name }}</p>
@@ -478,7 +478,7 @@
                             </div>
                         </a>
                     @empty
-                        <p class="px-4 py-6 text-sm text-slate-500">No borrowers yet.</p>
+                        <p class="px-4 py-6 text-sm text-slate-500">No beneficiaries yet.</p>
                     @endforelse
                 </div>
             </div>

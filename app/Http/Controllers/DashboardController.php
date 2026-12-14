@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TrackingStatus;
 use App\Models\AuditLog;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\FieldVisit;
@@ -157,8 +157,8 @@ class DashboardController extends Controller
                 return ['label' => $start->format('M Y'), 'byCurrency' => $byCurrency];
             });
 
-            $data['topOverdueBorrowers'] = (clone $openQuery)
-                ->with('borrowerCategory')
+            $data['topOverdueBeneficiaries'] = (clone $openQuery)
+                ->with('beneficiaryCategory')
                 ->whereNotNull('due_date')
                 ->whereDate('due_date', '<', $today)
                 ->orderBy('due_date')
@@ -167,7 +167,7 @@ class DashboardController extends Controller
                 ->get();
 
             $categories = $user->client
-                ? BorrowerCategory::query()
+                ? BeneficiaryCategory::query()
                     ->availableTo($user->client_id)
                     ->where('is_active', true)
                     ->orderBy('sort_order')
@@ -176,13 +176,13 @@ class DashboardController extends Controller
                 : collect();
 
             $categoryCounts = DebtCase::query()
-                ->whereNotNull('borrower_category_id')
-                ->selectRaw('borrower_category_id, count(*) as total')
-                ->groupBy('borrower_category_id')
-                ->pluck('total', 'borrower_category_id');
+                ->whereNotNull('beneficiary_category_id')
+                ->selectRaw('beneficiary_category_id, count(*) as total')
+                ->groupBy('beneficiary_category_id')
+                ->pluck('total', 'beneficiary_category_id');
 
             $data['categoryBreakdown'] = $categories
-                ->map(fn (BorrowerCategory $category) => [
+                ->map(fn (BeneficiaryCategory $category) => [
                     'category' => $category,
                     'count' => (int) ($categoryCounts[$category->id] ?? 0),
                 ])
@@ -190,7 +190,7 @@ class DashboardController extends Controller
                 ->values();
 
             $data['topOutstanding'] = (clone $openQuery)
-                ->with('borrowerCategory')
+                ->with('beneficiaryCategory')
                 ->orderByDesc('amount_owed')
                 ->limit(5)
                 ->get();

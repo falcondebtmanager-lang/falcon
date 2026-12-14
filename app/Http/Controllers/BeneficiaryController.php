@@ -6,7 +6,7 @@ use App\Enums\CaseStage;
 use App\Enums\CaseStatus;
 use App\Enums\DocumentCategory;
 use App\Enums\TrackingStatus;
-use App\Models\BorrowerCategory;
+use App\Models\BeneficiaryCategory;
 use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Payment;
@@ -19,7 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class BorrowerController extends Controller
+class BeneficiaryController extends Controller
 {
     private const CURRENCIES = [
         'ZMW' => 'Zambian Kwacha (ZMW)',
@@ -51,14 +51,14 @@ class BorrowerController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $categories = BorrowerCategory::query()
+        $categories = BeneficiaryCategory::query()
             ->availableTo($user->client_id)
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
-        return view('borrowers.index', [
+        return view('beneficiaries.index', [
             'cases' => $cases,
             'categories' => $categories,
             'statuses' => CaseStatus::options(),
@@ -74,11 +74,11 @@ class BorrowerController extends Controller
     public function show(Request $request, DebtCase $case, DocumentService $documentsService)
     {
         $user = $request->user();
-        $this->authorizeBorrower($user, $case);
+        $this->authorizeBeneficiary($user, $case);
 
         $case->load([
             'client',
-            'borrowerCategory',
+            'beneficiaryCategory',
             'assignee',
             'confirmedPayments.recorder',
             'paymentPlans.installments',
@@ -93,7 +93,7 @@ class BorrowerController extends Controller
             ? $case->documents
             : $case->documents->where('visibility', 'client');
 
-        return view('borrowers.show', [
+        return view('beneficiaries.show', [
             'case' => $case,
             'events' => $events,
             'documents' => $documents,
@@ -114,7 +114,7 @@ class BorrowerController extends Controller
         $clientId = $user->isFalcon() ? null : $user->client_id;
         abort_if(! $user->isFalcon() && ! $clientId, 403, 'Your account is not linked to a client.');
 
-        return view('borrowers.create', [
+        return view('beneficiaries.create', [
             'categories' => $this->categoriesFor($clientId),
             'currencies' => self::CURRENCIES,
             'defaultCurrency' => 'ZMW',
@@ -145,7 +145,7 @@ class BorrowerController extends Controller
             'currency' => ['required', 'string', 'size:3'],
             'due_date' => ['nullable', 'date'],
             'date_of_default' => ['nullable', 'date'],
-            'borrower_category_id' => $this->categoryRule($clientId),
+            'beneficiary_category_id' => $this->categoryRule($clientId),
             'notes' => ['nullable', 'string', 'max:5000'],
         ], $this->documentValidationRules($request, $documentsService)), $this->documentValidationMessages());
 
@@ -162,7 +162,7 @@ class BorrowerController extends Controller
             'currency' => strtoupper($data['currency']),
             'due_date' => $data['due_date'] ?? null,
             'date_of_default' => $data['date_of_default'] ?? null,
-            'borrower_category_id' => $data['borrower_category_id'] ?? null,
+            'beneficiary_category_id' => $data['beneficiary_category_id'] ?? null,
             'notes' => $data['notes'] ?? null,
             'stage' => CaseStage::Soft,
             'status' => CaseStatus::New,
@@ -170,38 +170,38 @@ class BorrowerController extends Controller
         ]);
 
         $case->events()->create([
-            'type' => 'borrower_added',
-            'description' => 'Borrower was added to the portfolio.',
+            'type' => 'beneficiary_added',
+            'description' => 'Beneficiary was added to the portfolio.',
             'is_internal' => false,
             'created_by' => $user->id,
         ]);
 
-        $audit->log('borrower.created', $case, [
+        $audit->log('beneficiary.created', $case, [
             'case_id' => $case->id,
             'client_id' => $case->client_id,
-            'category_id' => $case->borrower_category_id,
+            'category_id' => $case->beneficiary_category_id,
         ]);
 
-        $uploadedCount = $this->storeBorrowerDocuments($request, $case, $documentsService, $audit);
+        $uploadedCount = $this->storeBeneficiaryDocuments($request, $case, $documentsService, $audit);
 
         $message = $uploadedCount > 0
-            ? sprintf('Borrower created with %d document(s).', $uploadedCount)
-            : 'Borrower created.';
+            ? sprintf('Beneficiary created with %d document(s).', $uploadedCount)
+            : 'Beneficiary created.';
 
-        return redirect()->route('borrowers.show', $case)->with('status', $message);
+        return redirect()->route('beneficiaries.show', $case)->with('status', $message);
     }
 
     public function edit(Request $request, DebtCase $case, DocumentService $documentsService)
     {
         $user = $request->user();
-        $this->authorizeBorrower($user, $case);
+        $this->authorizeBeneficiary($user, $case);
 
         $case->load('documents');
         $existingDocuments = $user->isFalcon()
             ? $case->documents
             : $case->documents->where('visibility', 'client');
 
-        return view('borrowers.edit', [
+        return view('beneficiaries.edit', [
             'case' => $case,
             'categories' => $this->categoriesFor($case->client_id),
             'currencies' => self::CURRENCIES,
@@ -214,7 +214,7 @@ class BorrowerController extends Controller
 
     public function update(Request $request, DebtCase $case, AuditLogger $audit, DocumentService $documentsService)
     {
-        $this->authorizeBorrower($request->user(), $case);
+        $this->authorizeBeneficiary($request->user(), $case);
 
         $clientId = $case->client_id;
 
@@ -230,7 +230,7 @@ class BorrowerController extends Controller
             'currency' => ['required', 'string', 'size:3'],
             'due_date' => ['nullable', 'date'],
             'date_of_default' => ['nullable', 'date'],
-            'borrower_category_id' => $this->categoryRule($clientId),
+            'beneficiary_category_id' => $this->categoryRule($clientId),
             'notes' => ['nullable', 'string', 'max:5000'],
         ], $this->documentValidationRules($request, $documentsService)), $this->documentValidationMessages());
 
@@ -241,59 +241,59 @@ class BorrowerController extends Controller
 
         if ($changes !== []) {
             $case->events()->create([
-                'type' => 'borrower_updated',
-                'description' => 'Borrower details were updated.',
+                'type' => 'beneficiary_updated',
+                'description' => 'Beneficiary details were updated.',
                 'is_internal' => false,
                 'created_by' => $request->user()->id,
             ]);
 
-            $audit->log('borrower.updated', $case, [
+            $audit->log('beneficiary.updated', $case, [
                 'case_id' => $case->id,
                 'fields' => $changes,
             ]);
         }
 
-        $uploadedCount = $this->storeBorrowerDocuments($request, $case, $documentsService, $audit);
+        $uploadedCount = $this->storeBeneficiaryDocuments($request, $case, $documentsService, $audit);
 
         $message = $uploadedCount > 0
-            ? sprintf('Borrower updated and %d document(s) uploaded.', $uploadedCount)
-            : 'Borrower updated.';
+            ? sprintf('Beneficiary updated and %d document(s) uploaded.', $uploadedCount)
+            : 'Beneficiary updated.';
 
-        return redirect()->route('borrowers.show', $case)->with('status', $message);
+        return redirect()->route('beneficiaries.show', $case)->with('status', $message);
     }
 
     public function destroy(Request $request, DebtCase $case, AuditLogger $audit)
     {
-        $this->authorizeBorrower($request->user(), $case);
+        $this->authorizeBeneficiary($request->user(), $case);
 
         if ($case->confirmedPayments()->exists() || $case->paymentPlans()->exists()) {
             return back()->withErrors([
-                'borrower' => 'Borrowers with recorded payments or payment plans cannot be removed. Close the case instead.',
+                'beneficiary' => 'Beneficiaries with recorded payments or payment plans cannot be removed. Close the case instead.',
             ]);
         }
 
         $case->delete();
 
-        $audit->log('borrower.removed', $case, ['case_id' => $case->id, 'client_id' => $case->client_id]);
+        $audit->log('beneficiary.removed', $case, ['case_id' => $case->id, 'client_id' => $case->client_id]);
 
-        return redirect()->route('borrowers.index')->with('status', 'Borrower removed. You can restore them from the archived list.');
+        return redirect()->route('beneficiaries.index')->with('status', 'Beneficiary removed. You can restore them from the archived list.');
     }
 
     public function restore(Request $request, string $id, AuditLogger $audit)
     {
         $case = DebtCase::withTrashed()->findOrFail($id);
-        $this->authorizeBorrower($request->user(), $case);
+        $this->authorizeBeneficiary($request->user(), $case);
 
         $case->restore();
 
-        $audit->log('borrower.restored', $case, ['case_id' => $case->id, 'client_id' => $case->client_id]);
+        $audit->log('beneficiary.restored', $case, ['case_id' => $case->id, 'client_id' => $case->client_id]);
 
-        return redirect()->route('borrowers.show', $case)->with('status', 'Borrower restored.');
+        return redirect()->route('beneficiaries.show', $case)->with('status', 'Beneficiary restored.');
     }
 
     public function storeNote(Request $request, DebtCase $case, AuditLogger $audit)
     {
-        $this->authorizeBorrower($request->user(), $case);
+        $this->authorizeBeneficiary($request->user(), $case);
 
         $data = $request->validate([
             'description' => ['required', 'string', 'max:5000'],
@@ -306,9 +306,9 @@ class BorrowerController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        $audit->log('borrower.note_created', $case, ['case_id' => $case->id]);
+        $audit->log('beneficiary.note_created', $case, ['case_id' => $case->id]);
 
-        return redirect()->route('borrowers.show', $case)->with('status', 'Note added.');
+        return redirect()->route('beneficiaries.show', $case)->with('status', 'Note added.');
     }
 
     public function export(Request $request)
@@ -321,7 +321,7 @@ class BorrowerController extends Controller
         return response()->streamDownload(function () use ($cases) {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
-                'Reference', 'Borrower', 'Category', 'Phone', 'Alternate phone', 'Email',
+                'Reference', 'Beneficiary', 'Category', 'Phone', 'Alternate phone', 'Email',
                 'National ID', 'Address', 'Amount owed', 'Currency', 'Recovered',
                 'Outstanding', 'Status', 'Stage', 'Due date', 'Date of default', 'Notes', 'Created',
             ]);
@@ -330,7 +330,7 @@ class BorrowerController extends Controller
                 fputcsv($out, [
                     $case->reference,
                     $case->debtor_name,
-                    $case->borrowerCategory?->name,
+                    $case->beneficiaryCategory?->name,
                     $case->debtor_phone,
                     $case->debtor_alt_phone,
                     $case->debtor_email,
@@ -350,14 +350,14 @@ class BorrowerController extends Controller
             }
 
             fclose($out);
-        }, 'borrowers-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv']);
+        }, 'beneficiaries-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function statement(Request $request, DebtCase $case)
     {
-        $this->authorizeBorrower($request->user(), $case);
+        $this->authorizeBeneficiary($request->user(), $case);
 
-        $case->load(['client', 'borrowerCategory', 'confirmedPayments', 'paymentPlans.installments']);
+        $case->load(['client', 'beneficiaryCategory', 'confirmedPayments', 'paymentPlans.installments']);
 
         $data = [
             'case' => $case,
@@ -370,15 +370,15 @@ class BorrowerController extends Controller
             'generatedAt' => now(),
         ];
 
-        $pdf = Pdf::loadView('borrowers.statement-pdf', $data)->setPaper('a4');
+        $pdf = Pdf::loadView('beneficiaries.statement-pdf', $data)->setPaper('a4');
 
-        return $pdf->download('borrower-'.str($case->reference)->slug().'-'.now()->format('Ymd').'.pdf');
+        return $pdf->download('beneficiary-'.str($case->reference)->slug().'-'.now()->format('Ymd').'.pdf');
     }
 
     private function baseQuery(Request $request): Builder
     {
         $query = DebtCase::query()
-            ->with(['borrowerCategory', 'client'])
+            ->with(['beneficiaryCategory', 'client'])
             ->withSum(['payments as recovered_sum' => fn (Builder $query) => $query->whereNull('reversed_at')], 'amount');
 
         $user = $request->user();
@@ -404,8 +404,8 @@ class BorrowerController extends Controller
                 $value = (string) $request->string('category');
 
                 $value === 'none'
-                    ? $query->whereNull('borrower_category_id')
-                    : $query->where('borrower_category_id', $value);
+                    ? $query->whereNull('beneficiary_category_id')
+                    : $query->where('beneficiary_category_id', $value);
             })
             ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')))
             ->when($request->filled('stage'), fn (Builder $query) => $query->where('stage', $request->string('stage')))
@@ -507,7 +507,7 @@ class BorrowerController extends Controller
 
     private function categoriesFor(?string $clientId)
     {
-        return BorrowerCategory::query()
+        return BeneficiaryCategory::query()
             ->availableTo($clientId)
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -520,7 +520,7 @@ class BorrowerController extends Controller
         return [
             'nullable',
             'uuid',
-            Rule::exists('borrower_categories', 'id')->where(fn ($query) => $query
+            Rule::exists('beneficiary_categories', 'id')->where(fn ($query) => $query
                 ->whereNull('client_id')
                 ->orWhere('client_id', $clientId)),
         ];
@@ -535,7 +535,7 @@ class BorrowerController extends Controller
         return $reference;
     }
 
-    private function authorizeBorrower($user, DebtCase $case): void
+    private function authorizeBeneficiary($user, DebtCase $case): void
     {
         abort_unless($user->isFalcon() || $case->client_id === $user->client_id, 403);
     }
@@ -577,13 +577,13 @@ class BorrowerController extends Controller
     {
         return [
             'doc_national_id.mimes' => 'National ID / Passport must be a PDF, JPG, JPEG, or PNG file.',
-            'doc_selfie.mimes' => 'Borrower selfie must be a PNG, JPG, or JPEG image.',
+            'doc_selfie.mimes' => 'Beneficiary selfie must be a PNG, JPG, or JPEG image.',
             'doc_payslip.mimes' => 'Payslip must be a supported document or image format.',
             'doc_proof_of_address.mimes' => 'Proof of address must be a supported document or image format.',
         ];
     }
 
-    private function storeBorrowerDocuments(Request $request, DebtCase $case, DocumentService $documentsService, AuditLogger $audit): int
+    private function storeBeneficiaryDocuments(Request $request, DebtCase $case, DocumentService $documentsService, AuditLogger $audit): int
     {
         $count = 0;
         $user = $request->user();

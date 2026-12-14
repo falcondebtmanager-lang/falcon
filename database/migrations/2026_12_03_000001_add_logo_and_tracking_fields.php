@@ -14,7 +14,7 @@ return new class extends Migration
         });
 
         Schema::table('debt_cases', function (Blueprint $t) {
-            $t->unsignedSmallInteger('graduation_year')->nullable()->after('borrower_category_id');
+            $t->unsignedSmallInteger('graduation_year')->nullable()->after('beneficiary_category_id');
             $t->string('institution')->nullable()->after('graduation_year');
             $t->string('tracking_status')->default('pending')->index()->after('status');
             $t->timestamp('tracked_at')->nullable()->after('tracking_status');

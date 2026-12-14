@@ -4,7 +4,7 @@
 
 @section('content')
     @php($user = auth()->user())
-    @php($backRoute = $case ? ($user->isFalcon() ? route('cases.show', $case) : route('borrowers.show', $case)) : route('dashboard'))
+    @php($backRoute = $case ? ($user->isFalcon() ? route('cases.show', $case) : route('beneficiaries.show', $case)) : route('dashboard'))
 
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>

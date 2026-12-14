@@ -8,7 +8,7 @@ use App\Models\Client;
 use App\Models\DebtCase;
 use App\Models\Document;
 use App\Models\User;
-use Database\Seeders\DemoBorrowerSeeder;
+use Database\Seeders\DemoBeneficiarySeeder;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class BorrowerDocumentsTest extends TestCase
+class BeneficiaryDocumentsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -181,7 +181,7 @@ class BorrowerDocumentsTest extends TestCase
         $this->assertSame(4, Document::where('case_id', $case->id)->count());
     }
 
-    public function test_borrower_creation_and_update_collects_kyc_and_extra_documents(): void
+    public function test_beneficiary_creation_and_update_collects_kyc_and_extra_documents(): void
     {
         config(['filesystems.default' => 'r2']);
         Storage::fake('r2');
@@ -189,7 +189,7 @@ class BorrowerDocumentsTest extends TestCase
         $client = $this->makeClient();
         $owner = $this->makeUser($client, Role::ClientOwner);
 
-        $this->signIn($owner)->post('/borrowers', [
+        $this->signIn($owner)->post('/beneficiaries', [
             'debtor_name' => 'Chileshe Mwansa',
             'amount_owed' => '4500.00',
             'currency' => 'ZMW',
@@ -216,8 +216,8 @@ class BorrowerDocumentsTest extends TestCase
             Storage::disk('r2')->assertExists($doc->stored_path);
         }
 
-        // Borrower show page displays all collected documents, checklist, selfie avatar, and viewer controls.
-        $this->get('/borrowers/'.$case->id)
+        // Beneficiary show page displays all collected documents, checklist, selfie avatar, and viewer controls.
+        $this->get('/beneficiaries/'.$case->id)
             ->assertOk()
             ->assertSee('4 / 5 core documents collected')
             ->assertSee('Zanaco 3-Month Statement')
@@ -225,8 +225,8 @@ class BorrowerDocumentsTest extends TestCase
             ->assertSee('Selfie')
             ->assertSee('data-doc-view-trigger', false);
 
-        // Editing borrower can attach another supporting document.
-        $this->patch('/borrowers/'.$case->id, [
+        // Editing beneficiary can attach another supporting document.
+        $this->patch('/beneficiaries/'.$case->id, [
             'reference' => $case->reference,
             'debtor_name' => 'Chileshe Mwansa',
             'amount_owed' => '4500.00',
@@ -283,9 +283,9 @@ class BorrowerDocumentsTest extends TestCase
         $this->get('/documents/'.$internalDoc->id.'/open')->assertForbidden();
         $this->get('/documents/'.$internalDoc->id)->assertForbidden();
 
-        // Client A viewer cannot see the upload form on borrower page, but can view client-visible documents.
+        // Client A viewer cannot see the upload form on beneficiary page, but can view client-visible documents.
         $this->signIn($viewerA)
-            ->get('/borrowers/'.$caseA->id)
+            ->get('/beneficiaries/'.$caseA->id)
             ->assertOk()
             ->assertSee('Public Agreement')
             ->assertDontSee('Internal Trace Report')
@@ -298,7 +298,7 @@ class BorrowerDocumentsTest extends TestCase
         $this->get('/documents/'.$clientDoc->id)->assertNotFound();
     }
 
-    public function test_demo_borrower_seeder_populates_existing_borrowers_with_online_selfies_and_all_required_documents_idempotently(): void
+    public function test_demo_beneficiary_seeder_populates_existing_beneficiaries_with_online_selfies_and_all_required_documents_idempotently(): void
     {
         config([
             'app.seed_demo_data' => true,
@@ -323,7 +323,7 @@ class BorrowerDocumentsTest extends TestCase
         $owner = $this->makeUser($client, Role::ClientOwner);
         $existingCase = $this->makeCase($client, 'EXIST-001');
 
-        $this->seed(DemoBorrowerSeeder::class);
+        $this->seed(DemoBeneficiarySeeder::class);
 
         $docs = $existingCase->documents()->withoutGlobalScopes()->get();
         $this->assertGreaterThanOrEqual(6, $docs->count());
@@ -341,13 +341,13 @@ class BorrowerDocumentsTest extends TestCase
 
         $selfie = $docs->firstWhere('category', DocumentCategory::Selfie->value);
         $this->signIn($owner)->get('/documents/'.$selfie->id.'/view')->assertOk();
-        $this->get('/borrowers/'.$existingCase->id)
+        $this->get('/beneficiaries/'.$existingCase->id)
             ->assertOk()
             ->assertSee('5 / 5 core documents collected');
 
         // Running the seeder a second time must not duplicate documents.
         $countAfterFirstRun = $existingCase->documents()->withoutGlobalScopes()->count();
-        $this->seed(DemoBorrowerSeeder::class);
+        $this->seed(DemoBeneficiarySeeder::class);
         $this->assertSame($countAfterFirstRun, $existingCase->documents()->withoutGlobalScopes()->count());
     }
 }
