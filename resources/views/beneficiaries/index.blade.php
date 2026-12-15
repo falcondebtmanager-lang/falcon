@@ -104,7 +104,7 @@
             </select>
             <select name="aging" class="rounded-sm border border-slate-300 px-3 py-2 text-sm">
                 <option value="">All ageing</option>
-                @foreach (['current' => 'Current', '1-30' => '1–30 days', '31-60' => '31–60 days', '61-90' => '61–90 days', '90+' => '90+ days'] as $value => $label)
+                @foreach (\App\Models\DebtCase::agingFilterOptions() as $value => $label)
                     <option value="{{ $value }}" @selected(request('aging') === $value)>{{ $label }}</option>
                 @endforeach
             </select>

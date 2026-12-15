@@ -21,15 +21,6 @@ use Illuminate\Validation\Rule;
 
 class BeneficiaryController extends Controller
 {
-    private const CURRENCIES = [
-        'ZMW' => 'Zambian Kwacha (ZMW)',
-        'USD' => 'US Dollar (USD)',
-        'GBP' => 'British Pound (GBP)',
-        'EUR' => 'Euro (EUR)',
-        'ZAR' => 'South African Rand (ZAR)',
-        'KES' => 'Kenyan Shilling (KES)',
-        'NGN' => 'Nigerian Naira (NGN)',
-    ];
 
     private const TERMINAL_STATUSES = ['paid', 'closed_unrecoverable', 'closed_withdrawn'];
 
@@ -116,8 +107,8 @@ class BeneficiaryController extends Controller
 
         return view('beneficiaries.create', [
             'categories' => $this->categoriesFor($clientId),
-            'currencies' => self::CURRENCIES,
-            'defaultCurrency' => 'ZMW',
+            'currencies' => config('falcon.currencies'),
+            'defaultCurrency' => config('falcon.default_currency'),
             'clients' => $user->isFalcon() ? Client::query()->orderBy('name')->get() : collect(),
             'documentCategories' => DocumentCategory::grouped(),
             'categoryMeta' => DocumentCategory::frontendMeta(),
@@ -166,7 +157,6 @@ class BeneficiaryController extends Controller
             'notes' => $data['notes'] ?? null,
             'stage' => CaseStage::Soft,
             'status' => CaseStatus::New,
-            'priority' => 'normal',
         ]);
 
         $case->events()->create([
@@ -204,7 +194,8 @@ class BeneficiaryController extends Controller
         return view('beneficiaries.edit', [
             'case' => $case,
             'categories' => $this->categoriesFor($case->client_id),
-            'currencies' => self::CURRENCIES,
+            'currencies' => config('falcon.currencies'),
+            'defaultCurrency' => config('falcon.default_currency'),
             'existingDocuments' => $existingDocuments,
             'documentCategories' => DocumentCategory::grouped(),
             'categoryMeta' => DocumentCategory::frontendMeta(),
@@ -551,7 +542,7 @@ class BeneficiaryController extends Controller
             ->when($user->isFalcon() && $request->filled('client'), fn (Builder $query) => $query->where('client_id', $request->string('client')))
             ->value('currency');
 
-        return $currency ?: 'ZMW';
+        return $currency ?: config('falcon.default_currency');
     }
 
     private function categoriesFor(?string $clientId)
@@ -577,8 +568,10 @@ class BeneficiaryController extends Controller
 
     private function nextReference(string $clientId): string
     {
+        $prefix = (string) config('falcon.reference_prefix', 'BEN');
+
         do {
-            $reference = 'BRW-'.now()->format('ymd').'-'.strtoupper(Str::random(5));
+            $reference = $prefix.'-'.now()->format('ymd').'-'.strtoupper(Str::random(5));
         } while (DebtCase::withTrashed()->where('client_id', $clientId)->where('reference', $reference)->exists());
 
         return $reference;

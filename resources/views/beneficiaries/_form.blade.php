@@ -1,7 +1,7 @@
 @php
     $editing = isset($case) && $case;
     $clients = $clients ?? collect();
-    $defaultCurrency = $defaultCurrency ?? 'ZMW';
+    $defaultCurrency = $defaultCurrency ?? config('falcon.default_currency');
     $documentCategories = $documentCategories ?? \App\Enums\DocumentCategory::grouped();
     $categoryMeta = $categoryMeta ?? \App\Enums\DocumentCategory::frontendMeta();
     $maxUploadMb = $maxUploadMb ?? 20;

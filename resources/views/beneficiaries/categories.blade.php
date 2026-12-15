@@ -84,7 +84,7 @@
                                 <p class="mt-3 border-t border-line pt-3 text-xs text-muted">Reassign beneficiaries before deleting this category.</p>
                             @endif
                         @else
-                            <p class="text-xs text-muted">Shared categories are maintained by Falcon and cannot be edited here.</p>
+                            <p class="text-xs text-muted">Shared categories are maintained by {{ config('falcon.company.name') }} and cannot be edited here.</p>
                         @endif
                     </div>
                 </details>
@@ -97,7 +97,7 @@
             <div class="card p-4">
                 <h2 class="mb-1 text-sm font-semibold text-slate-700">Add a category</h2>
                 <p class="mb-3 text-xs text-muted">
-                    {{ $user->isFalcon() ? 'Falcon admins create shared categories for every client.' : 'Create a category that only your organisation can use.' }}
+                    {{ $user->isFalcon() ? config('falcon.company.name').' admins create shared categories for every client.' : 'Create a category that only your organisation can use.' }}
                 </p>
                 <form method="POST" action="{{ route('beneficiaries.categories.store') }}" class="space-y-3">
                     @csrf

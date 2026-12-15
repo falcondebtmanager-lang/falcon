@@ -214,7 +214,7 @@ class CsvImportService
 
             $mapped['currency'] = $mapped['currency']
                 ? strtoupper(substr((string) $mapped['currency'], 0, 3))
-                : 'ZMW';
+                : (string) config('falcon.default_currency', 'ZMW');
 
             // Preserve HESLB-specific columns that don't have dedicated DB fields.
             $extraNotes = [];

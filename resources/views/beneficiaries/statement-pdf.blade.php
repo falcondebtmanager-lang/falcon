@@ -39,12 +39,12 @@
 
     <table class="header">
         <tr>
-            <td style="width: 55%;"><img src="{{ $logo }}" alt="Falcon" class="logo"></td>
+            <td style="width: 55%;"><img src="{{ $logo }}" alt="{{ config('falcon.company.name') }}" class="logo"></td>
             <td class="company">
-                <strong>Falcon Debt Managers</strong>
-                Bailiffs &amp; Auctioneers Limited<br>
-                Lusaka, Zambia<br>
-                noreply@falcondebtmanagers.com
+                <strong>{{ config('falcon.company.name') }}</strong>
+                {{ config('falcon.company.legal') }}<br>
+                {{ config('falcon.company.location') }}<br>
+                {{ config('falcon.company.email') }}
             </td>
         </tr>
     </table>
@@ -144,7 +144,7 @@
     @endif
 
     <div class="footer">
-        This statement was generated from the Falcon portal on {{ $generatedAt->toDayDateTimeString() }}.
+        This statement was generated from the {{ config('falcon.company.name') }} portal on {{ $generatedAt->toDayDateTimeString() }}.
         Figures reflect records available at that time and may exclude transactions still being processed.
     </div>
 </body>
