@@ -21,18 +21,18 @@ class CsvImportService
      * @var array<string, array{label: string, synonyms: list<string>}>
      */
     public const FIELDS = [
-        'reference' => ['label' => 'Case reference', 'synonyms' => ['reference', 'ref', 'case reference', 'case no', 'case number', 'account', 'account number', 'loan id', 'id']],
-        'debtor_name' => ['label' => 'Debtor name', 'synonyms' => ['debtor name', 'name', 'customer name', 'client name', 'full name', 'beneficiary']],
-        'beneficiary_category' => ['label' => 'Beneficiary category', 'synonyms' => ['category', 'beneficiary category', 'loan type', 'product', 'segment', 'portfolio']],
-        'debtor_phone' => ['label' => 'Debtor phone', 'synonyms' => ['phone', 'debtor phone', 'mobile', 'cell', 'contact', 'phone number', 'telephone']],
-        'debtor_alt_phone' => ['label' => 'Alternate phone', 'synonyms' => ['alt phone', 'alternate phone', 'other phone', 'phone 2', 'second phone']],
-        'debtor_email' => ['label' => 'Debtor email', 'synonyms' => ['email', 'debtor email', 'e-mail', 'email address']],
-        'debtor_address' => ['label' => 'Debtor address', 'synonyms' => ['address', 'debtor address', 'physical address', 'postal address']],
-        'debtor_national_id' => ['label' => 'National ID', 'synonyms' => ['national id', 'nrc', 'id number', 'id no', 'national id number', 'nin']],
-        'amount_owed' => ['label' => 'Amount owed', 'synonyms' => ['amount', 'amount owed', 'balance', 'outstanding', 'outstanding balance', 'debt', 'total']],
+        'reference' => ['label' => 'NRC (Reference)', 'synonyms' => ['nrc', 'reference', 'ref', 'case reference', 'case no', 'case number', 'account', 'account number', 'loan id', 'id', 'national registration card']],
+        'debtor_name' => ['label' => 'Member Name', 'synonyms' => ['member name', 'debtor name', 'name', 'customer name', 'client name', 'full name', 'beneficiary']],
+        'beneficiary_category' => ['label' => 'Result / Category', 'synonyms' => ['result', 'category', 'beneficiary category', 'loan type', 'product', 'segment', 'portfolio', 'status']],
+        'debtor_phone' => ['label' => 'Member Phone', 'synonyms' => ['member phone', 'phone', 'debtor phone', 'mobile', 'cell', 'contact', 'phone number', 'telephone']],
+        'debtor_alt_phone' => ['label' => 'Employer Phone', 'synonyms' => ['employer phone', 'alt phone', 'alternate phone', 'other phone', 'phone 2', 'second phone']],
+        'debtor_email' => ['label' => 'Member Email', 'synonyms' => ['member email', 'email', 'debtor email', 'e-mail', 'email address']],
+        'debtor_address' => ['label' => 'Employer Address', 'synonyms' => ['employer address', 'address', 'debtor address', 'physical address', 'postal address']],
+        'debtor_national_id' => ['label' => 'Social Security Number / TPIN', 'synonyms' => ['social security number', 'ssn', 'tpin', 'national id', 'id number', 'id no', 'national id number', 'nin']],
+        'amount_owed' => ['label' => 'Amount Owed', 'synonyms' => ['amount', 'amount owed', 'balance', 'outstanding', 'outstanding balance', 'debt', 'total', 'loan balance']],
         'currency' => ['label' => 'Currency', 'synonyms' => ['currency', 'ccy']],
-        'due_date' => ['label' => 'Due date', 'synonyms' => ['due date', 'due', 'payment due', 'due on']],
-        'date_of_default' => ['label' => 'Date of default', 'synonyms' => ['default date', 'date of default', 'defaulted on', 'default']],
+        'due_date' => ['label' => 'Last Contribution Period', 'synonyms' => ['last contribution period', 'due date', 'due', 'payment due', 'due on']],
+        'date_of_default' => ['label' => 'Date of Demise', 'synonyms' => ['date of demise', 'default date', 'date of default', 'defaulted on', 'default']],
         'notes' => ['label' => 'Notes', 'synonyms' => ['notes', 'note', 'comments', 'comment', 'remarks']],
     ];
 
@@ -190,8 +190,8 @@ class CsvImportService
                 $errors['debtor_name'][] = 'Debtor name is required.';
             }
 
-            if ($mapped['amount_owed'] === null) {
-                $errors['amount_owed'][] = 'Amount owed is required.';
+            if ($mapped['amount_owed'] === null || $mapped['amount_owed'] === '') {
+                $mapped['amount_owed'] = '0.00';
             } else {
                 $amount = $this->normaliseNumber($mapped['amount_owed']);
                 if ($amount === null) {
@@ -203,10 +203,11 @@ class CsvImportService
 
             foreach (['due_date', 'date_of_default'] as $dateField) {
                 if (! empty($mapped[$dateField])) {
-                    try {
-                        $mapped[$dateField] = Carbon::parse($mapped[$dateField])->toDateString();
-                    } catch (\Throwable) {
+                    $parsed = $this->normaliseDate((string) $mapped[$dateField]);
+                    if ($parsed === null) {
                         $errors[$dateField][] = self::FIELDS[$dateField]['label'].' is not a valid date.';
+                    } else {
+                        $mapped[$dateField] = $parsed;
                     }
                 }
             }
@@ -214,6 +215,43 @@ class CsvImportService
             $mapped['currency'] = $mapped['currency']
                 ? strtoupper(substr((string) $mapped['currency'], 0, 3))
                 : 'ZMW';
+
+            // Preserve HESLB-specific columns that don't have dedicated DB fields.
+            $extraNotes = [];
+            $extraMap = [
+                'TPIN' => ['tpin'],
+                'Employer Name' => ['employer name', 'employer'],
+                'Employer Town' => ['employer town', 'town'],
+                'Employer Province' => ['employer province', 'province'],
+                'Employer Email' => ['employer email'],
+                'Result' => ['result'],
+            ];
+            $normalizedRaw = [];
+            foreach (array_keys($raw) as $k) {
+                $normalizedRaw[preg_replace('/[^a-z0-9]/', '', strtolower((string) $k))] = $k;
+            }
+            foreach ($extraMap as $label => $synonyms) {
+                $rawKey = null;
+                foreach ($synonyms as $syn) {
+                    $key = preg_replace('/[^a-z0-9]/', '', strtolower($syn));
+                    if (isset($normalizedRaw[$key]) && trim((string) ($raw[$normalizedRaw[$key]] ?? '')) !== '') {
+                        $rawKey = $normalizedRaw[$key];
+                        break;
+                    }
+                }
+                if ($rawKey === null) {
+                    continue;
+                }
+                $alreadyMapped = in_array($rawKey, array_filter($mapping), true);
+                // Always preserve Result in notes; skip others only when mapped to a dedicated field.
+                if ($alreadyMapped && $label !== 'Result') {
+                    continue;
+                }
+                $extraNotes[] = $label.': '.trim((string) $raw[$rawKey]);
+            }
+            if ($extraNotes) {
+                $mapped['notes'] = trim(implode(' | ', $extraNotes).($mapped['notes'] ? ' | '.$mapped['notes'] : ''));
+            }
 
             $isDuplicate = false;
             if ($mapped['reference']) {
@@ -385,5 +423,29 @@ class CsvImportService
         }
 
         return $clean;
+    }
+
+    private function normaliseDate(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
+        // Handle HESLB-style period formats like "2026/12" (year/month).
+        if (preg_match('/^\d{4}[\/\-]\d{1,2}$/', $value)) {
+            $normalized = str_replace('-', '/', $value);
+            [$year, $month] = explode('/', $normalized);
+            $month = str_pad($month, 2, '0', STR_PAD_LEFT);
+            if ((int) $month >= 1 && (int) $month <= 12) {
+                return $year.'-'.$month.'-01';
+            }
+        }
+
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

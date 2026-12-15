@@ -43,7 +43,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($fields as $field => $config)
-                        @php($required = in_array($field, ['reference', 'debtor_name', 'amount_owed'], true))
+                        @php($required = in_array($field, ['reference', 'debtor_name'], true))
                         <tr>
                             <td class="px-4 py-2.5">
                                 <span class="font-medium text-slate-700">{{ $config['label'] }}</span>

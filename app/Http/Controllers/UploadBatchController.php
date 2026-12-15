@@ -43,25 +43,46 @@ class UploadBatchController extends Controller
 
     public function template()
     {
-        $headers = array_keys(CsvImportService::FIELDS);
+        // Headers aligned to HESLB Template-1 format for seamless import.
+        $headers = [
+            'NRC',
+            'Result',
+            'Member Name',
+            'Social Security Number',
+            'TPIN',
+            'Member Phone',
+            'Member Email',
+            'Date of Demise',
+            'Employer Name',
+            'Employer Address',
+            'Employer Town',
+            'Employer Province',
+            'Employer Phone',
+            'Employer Email',
+            'Last Contribution Period',
+            'Notes',
+        ];
 
         return response()->streamDownload(function () use ($headers) {
             $out = fopen('php://output', 'w');
             fputcsv($out, $headers);
             fputcsv($out, [
-                'LN-1001',
-                'Jane Doe',
-                'Personal Loan',
-                '+260977000001',
+                'XXXXXX/XX/1',
+                'Found',
+                'First and Last Name',
+                'XXXXXXX',
                 '',
-                'jane@example.com',
-                '123 Cairo Road, Lusaka',
-                '123456/10/1',
-                '2500.00',
-                'ZMW',
-                now()->addDays(14)->toDateString(),
-                now()->subDays(30)->toDateString(),
-                'Sample beneficiary row',
+                '261000000000',
+                '',
+                '',
+                'Company Name',
+                'address',
+                'LUSAKA',
+                'LUSAKA',
+                '261000000000',
+                'helsb@helsb.gov.zm',
+                now()->format('Y/m'),
+                '',
             ]);
             fclose($out);
         }, 'beneficiaries-import-template.csv', ['Content-Type' => 'text/csv']);
@@ -206,7 +227,7 @@ class UploadBatchController extends Controller
         }
 
         if (! $mapping['reference'] || ! $mapping['debtor_name']) {
-            return back()->withErrors(['mapping' => 'Map both the case reference and debtor name columns.'])->withInput();
+            return back()->withErrors(['mapping' => 'Map both the NRC (reference) and Member Name columns.'])->withInput();
         }
 
         $import->applyMapping($batch, $mapping, $request->input('save_name') ?: null, $request->user());
