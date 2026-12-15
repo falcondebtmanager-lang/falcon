@@ -23,6 +23,18 @@
                     <a href="{{ route('batches.index') }}" class="btn-outline">Import history</a>
                 @endcan
                 <a href="{{ route('beneficiaries.categories.index') }}" class="btn-outline">Categories</a>
+                @can('manage-beneficiaries')
+                    @if ($stats['total'] > 0 && (! auth()->user()->isFalcon() || request('client')))
+                        <form method="POST" action="{{ route('beneficiaries.destroy-all') }}" onsubmit="return confirm('Remove ALL beneficiaries? This cannot be undone. Beneficiaries with payments or payment plans will be skipped.');">
+                            @csrf
+                            @method('DELETE')
+                            @if (request('client'))
+                                <input type="hidden" name="client" value="{{ request('client') }}">
+                            @endif
+                            <button type="submit" class="btn-outline border-rose-300 text-rose-700 hover:bg-rose-50">Remove all beneficiaries</button>
+                        </form>
+                    @endif
+                @endcan
             @endif
         </div>
     </div>

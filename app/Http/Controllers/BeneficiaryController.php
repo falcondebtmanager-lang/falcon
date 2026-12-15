@@ -279,6 +279,55 @@ class BeneficiaryController extends Controller
         return redirect()->route('beneficiaries.index')->with('status', 'Beneficiary removed. You can restore them from the archived list.');
     }
 
+    public function destroyAll(Request $request, AuditLogger $audit)
+    {
+        $user = $request->user();
+
+        if ($user->isFalcon() && ! $request->filled('client')) {
+            return back()->withErrors(['beneficiary' => 'Select a client before removing all beneficiaries.']);
+        }
+
+        $query = $this->baseQuery($request);
+
+        $total = (clone $query)->count();
+        if ($total === 0) {
+            return back()->with('status', 'No beneficiaries to remove.');
+        }
+
+        $removed = 0;
+        $skipped = 0;
+
+        (clone $query)->select(['id', 'client_id'])->chunkById(100, function ($cases) use (&$removed, &$skipped) {
+            foreach ($cases as $case) {
+                $case = DebtCase::query()->find($case->id);
+                if (! $case) {
+                    continue;
+                }
+
+                if ($case->confirmedPayments()->exists() || $case->paymentPlans()->exists()) {
+                    $skipped++;
+                    continue;
+                }
+
+                $case->delete();
+                $removed++;
+            }
+        });
+
+        $audit->log('beneficiaries.bulk_removed', null, [
+            'client_id' => $user->isFalcon() ? $request->input('client') : $user->client_id,
+            'removed' => $removed,
+            'skipped' => $skipped,
+        ]);
+
+        $message = $removed === 1 ? '1 beneficiary removed.' : "{$removed} beneficiaries removed.";
+        if ($skipped > 0) {
+            $message .= " {$skipped} skipped because they have payments or payment plans.";
+        }
+
+        return redirect()->route('beneficiaries.index')->with('status', $message);
+    }
+
     public function restore(Request $request, string $id, AuditLogger $audit)
     {
         $case = DebtCase::withTrashed()->findOrFail($id);
