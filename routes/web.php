@@ -75,6 +75,7 @@ Route::middleware('auth')->group(function () {
             Route::patch('/beneficiaries/{case}', [BeneficiaryController::class, 'update'])->middleware('can:manage-beneficiaries')->name('beneficiaries.update');
             Route::delete('/beneficiaries/{case}', [BeneficiaryController::class, 'destroy'])->middleware('can:manage-beneficiaries')->name('beneficiaries.destroy');
             Route::delete('/beneficiaries', [BeneficiaryController::class, 'destroyAll'])->middleware('can:manage-beneficiaries')->name('beneficiaries.destroy-all');
+            Route::post('/beneficiaries/bulk-category', [BeneficiaryController::class, 'bulkAssignCategory'])->middleware('can:manage-beneficiaries')->name('beneficiaries.bulk-category');
             Route::post('/beneficiaries/{case}/notes', [BeneficiaryController::class, 'storeNote'])->middleware('can:manage-beneficiaries')->name('beneficiaries.notes.store');
             Route::get('/beneficiaries/{case}/statement', [BeneficiaryController::class, 'statement'])->name('beneficiaries.statement');
             Route::post('/beneficiaries/{id}/restore', [BeneficiaryController::class, 'restore'])->middleware('can:manage-beneficiaries')->name('beneficiaries.restore');

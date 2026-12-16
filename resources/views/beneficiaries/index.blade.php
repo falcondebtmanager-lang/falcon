@@ -228,4 +228,40 @@
             @endif
         @endunless
     </div>
+
+    @can('manage-beneficiaries')
+        @unless ($archived)
+            @if ($stats['total'] > 0 && (! auth()->user()->isFalcon() || request('client')))
+                <div class="mt-4 card p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-800">Bulk category update</h2>
+                            <p class="text-xs text-muted">Apply a category to all beneficiaries matching the current filters{{ request('client') ? '' : ' for your organisation' }}.</p>
+                        </div>
+                        <div class="text-xs text-muted">{{ number_format($cases->total()) }} beneficiary(s) in current view</div>
+                    </div>
+                    <form method="POST" action="{{ route('beneficiaries.bulk-category') }}" class="mt-3 flex flex-wrap items-end gap-2"
+                          onsubmit="return confirm('Apply this category to all beneficiaries matching the current filters?');">
+                        @csrf
+                        @foreach (['q', 'category', 'status', 'stage', 'tracking_status', 'aging', 'client', 'sort'] as $filter)
+                            @if (request($filter) !== null && request($filter) !== '')
+                                <input type="hidden" name="{{ $filter }}" value="{{ request($filter) }}">
+                            @endif
+                        @endforeach
+                        <div>
+                            <label class="label" for="bulk_beneficiary_category_id">Category</label>
+                            <select id="bulk_beneficiary_category_id" name="beneficiary_category_id" class="input min-w-56">
+                                <option value="">Uncategorised</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-outline">Apply to filtered beneficiaries</button>
+                    </form>
+                </div>
+            @endif
+        @endunless
+    @endcan
+@endsection
 @endsection

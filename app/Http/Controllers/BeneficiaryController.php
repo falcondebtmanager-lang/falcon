@@ -319,6 +319,59 @@ class BeneficiaryController extends Controller
         return redirect()->route('beneficiaries.index')->with('status', $message);
     }
 
+    public function bulkAssignCategory(Request $request, AuditLogger $audit)
+    {
+        $user = $request->user();
+        $clientId = $user->isFalcon() ? $request->input('client') : $user->client_id;
+
+        if (! $clientId) {
+            return back()->withErrors(['beneficiary' => 'Select a client before updating categories.']);
+        }
+
+        $request->merge([
+            'beneficiary_category_id' => $request->input('beneficiary_category_id') ?: null,
+        ]);
+
+        $data = $request->validate([
+            'beneficiary_category_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('beneficiary_categories', 'id')->where(fn ($query) => $query
+                    ->whereNull('client_id')
+                    ->orWhere('client_id', $clientId)),
+            ],
+            'q' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'max:100'],
+            'stage' => ['nullable', 'string', 'max:100'],
+            'tracking_status' => ['nullable', 'string', 'max:100'],
+            'aging' => ['nullable', 'string', 'max:100'],
+            'client' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $categoryId = $data['beneficiary_category_id'] ?? null;
+        $query = $this->applyFilters($this->baseQuery($request), $request);
+        $updated = (clone $query)->update(['beneficiary_category_id' => $categoryId]);
+
+        $categoryName = $categoryId
+            ? BeneficiaryCategory::query()->where('id', $categoryId)->value('name')
+            : 'Uncategorised';
+
+        $audit->log('beneficiaries.bulk_category_updated', null, [
+            'client_id' => $clientId,
+            'category_id' => $categoryId,
+            'category_name' => $categoryName,
+            'updated' => $updated,
+            'filters' => $request->only(['q', 'category', 'status', 'stage', 'tracking_status', 'aging']),
+        ]);
+
+        $message = $updated === 1
+            ? "1 beneficiary updated to {$categoryName}."
+            : "{$updated} beneficiaries updated to {$categoryName}.";
+
+        return back()->with('status', $message);
+    }
+
     public function restore(Request $request, string $id, AuditLogger $audit)
     {
         $case = DebtCase::withTrashed()->findOrFail($id);
